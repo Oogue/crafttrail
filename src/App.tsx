@@ -372,7 +372,7 @@ function BottomNav({
   screen: Screen
   navigate: (screen: Screen) => void
 }) {
-  const items: { label: string screen: Screen icon: LucideIcon }[] = [
+  const items: { label: string; screen: Screen; icon: LucideIcon }[] = [
     { label: "Map", screen: "map", icon: Map },
     { label: "Passport", screen: "passport", icon: QrCode },
     { label: "Explore", screen: "products", icon: Compass },
@@ -415,7 +415,7 @@ function SellerBottomNav({
   screen: Screen
   navigate: (screen: Screen) => void
 }) {
-  const items: { label: string screen: Screen icon: LucideIcon }[] = [
+  const items: { label: string; screen: Screen; icon: LucideIcon }[] = [
     { label: "Dashboard", screen: "seller-dashboard", icon: LayoutDashboard },
     { label: "Products", screen: "seller-products", icon: ShoppingBag },
     { label: "Events", screen: "seller-events", icon: CalendarDays },
