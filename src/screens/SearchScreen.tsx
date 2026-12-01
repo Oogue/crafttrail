@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react"
+import { useNavigate } from "react-router"
 import { Search, X } from "lucide-react"
 import { Chip } from "@/components/Chip"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { SectionTitle } from "@/components/SectionTitle"
 import { StoreCard } from "@/components/StoreCard"
 import { stores } from "@/data/mock"
-import { type Screen } from "@/types"
+import { paths } from "@/lib/paths"
 
-export function SearchScreen({ navigate }: { navigate: (s: Screen) => void }) {
+export function SearchScreen() {
+  const navigate = useNavigate()
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState("All")
   const [distance, setDistance] = useState(8)
@@ -25,7 +27,7 @@ export function SearchScreen({ navigate }: { navigate: (s: Screen) => void }) {
       <ScreenHeader
         title="Find local craft"
         subtitle={`${results.length} places match your trail`}
-        goBack={() => navigate("map")}
+        goBack={() => navigate(paths.map)}
       />
       <main className="content">
         <label className="input-field search-input">
@@ -88,7 +90,7 @@ export function SearchScreen({ navigate }: { navigate: (s: Screen) => void }) {
               key={store.name}
               store={store}
               compact
-              onSelect={() => navigate("products")}
+              onSelect={() => navigate(paths.explore)}
             />
           ))}
         </div>

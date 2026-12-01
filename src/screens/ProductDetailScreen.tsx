@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { Navigate, useNavigate, useParams } from "react-router"
 import {
   ArrowLeft,
   Check,
@@ -18,17 +19,21 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/Button"
 import { IconButton } from "@/components/IconButton"
-import { type Screen, type ProductData } from "@/types"
+import { type ProductData } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function ProductDetailScreen({
-  product,
-  navigate,
-  toast,
-}: {
-  product: ProductData
-  navigate: (s: Screen) => void
-  toast: (m: string) => void
-}) {
+export function ProductDetailScreen() {
+  const { productId } = useParams()
+  const { products } = useAppState()
+  const product = products.find((item) => item.id === productId)
+  if (!product) return <Navigate to={paths.explore} replace />
+  return <ProductDetail key={product.id} product={product} />
+}
+
+function ProductDetail({ product }: { product: ProductData }) {
+  const navigate = useNavigate()
+  const { toast } = useAppState()
   const [liked, setLiked] = useState(false)
   const [quantity, setQuantity] = useState(1)
   const [reserved, setReserved] = useState(false)
@@ -44,7 +49,7 @@ export function ProductDetailScreen({
           <IconButton
             label="Back to products"
             icon={ArrowLeft}
-            onClick={() => navigate("products")}
+            onClick={() => navigate(paths.explore)}
           />
           <div>
             <IconButton
@@ -77,7 +82,10 @@ export function ProductDetailScreen({
       <main className="product-detail-content">
         <div className="detail-eyebrow">
           <span>One-of-a-kind piece</span>
-          <button className="review-link" onClick={() => navigate("reviews")}>
+          <button
+            className="review-link"
+            onClick={() => navigate(paths.reviews)}
+          >
             <Star size={13} fill="currentColor" /> 4.9 · 28 reviews
           </button>
         </div>
@@ -172,7 +180,10 @@ export function ProductDetailScreen({
             {reserved ? "Reserved" : "Reserve this piece"}
           </Button>
         </div>
-        <button className="message-maker" onClick={() => navigate("messages")}>
+        <button
+          className="message-maker"
+          onClick={() => navigate(paths.messages)}
+        >
           <MessageCircle size={17} /> Ask the maker a question
         </button>
       </main>

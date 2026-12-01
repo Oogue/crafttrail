@@ -11,7 +11,8 @@ turned into a working app in phases (see `PLAN.md`).
 - Tailwind CSS 4 via `@tailwindcss/vite`. Most styling is hand-written classes
   in `src/index.css`. Theme tokens live in its `@theme` block.
 - lucide-react icons
-- Planned (added in later phases): react-router, Supabase (Postgres + PostGIS,
+- react-router v8 (declarative `<BrowserRouter>`, imports from `react-router`)
+- Planned (added in later phases): Supabase (Postgres + PostGIS,
   Auth, Storage, Realtime, Edge Functions), TanStack Query, MapLibre GL with
   OpenStreetMap tiles, html5-qrcode, a QR generator, vite-plugin-pwa
 - Package manager: **npm** (`package-lock.json`). Do not add other lockfiles.
@@ -35,23 +36,25 @@ Every phase ends with `typecheck` and `build` passing, plus a commit.
 ```
 src/
   main.tsx          React entry, imports index.css
-  App.tsx           App shell (phone frame); will hold the router
+  App.tsx           route table (BrowserRouter + Routes)
   index.css         ALL global styles and design tokens. Do not restyle.
   screens/          one file per screen (buyer), screens/seller/* (seller)
   components/       shared UI: Button, IconButton, Chip, ScreenHeader,
-                    SectionTitle, StoreCard, BottomNav, SellerBottomNav
+                    SectionTitle, StoreCard, BottomNav, SellerBottomNav,
+                    AppShell (phone frame layout, picks nav by route)
   types/            shared TypeScript types (incl. generated DB types)
   data/             temporary mock data; shrinks to nothing during Phase 4
-  lib/              supabase client, query client, helpers (geo, format)
-  hooks/            data hooks (TanStack Query) per domain
+  lib/              paths.ts (all routes), later supabase/query clients
+  hooks/            useGoBack, later data hooks (TanStack Query)
+  state/            temporary client state (AppStateProvider) that Phase 4
+                    replaces with real queries
 supabase/
   migrations/       SQL migrations; the ONLY way schema changes happen
   functions/        Edge Functions (Deno), e.g. claim-stamp
   seed.sql          demo data
 ```
 
-(`screens/`, `components/`, `types/`, `data/` arrive in Phase 1. `lib/`,
-`hooks/` and `supabase/` arrive in Phase 2 and later.)
+(`supabase/` arrives in Phase 2.)
 
 ## Conventions
 
@@ -60,6 +63,8 @@ supabase/
   into them. New UI (login, onboarding, settings, review list) must reuse
   existing classes and components. No new visual language.
 - Path alias `@/` maps to `src/`.
+- Navigate with `useNavigate()` and the `paths` table in `src/lib/paths.ts`.
+  Never hardcode route strings in screens.
 - Components are function components with typed props. No default exports
   except screens if a router lazy-loads them.
 - Data access goes through hooks in `src/hooks` using TanStack Query. Screens

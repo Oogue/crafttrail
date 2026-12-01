@@ -1,10 +1,12 @@
 import { useState } from "react"
+import { useNavigate } from "react-router"
 import { ChevronDown, Lightbulb, Send } from "lucide-react"
 import { Button } from "@/components/Button"
 import { ScreenHeader } from "@/components/ScreenHeader"
-import { type Screen } from "@/types"
+import { paths } from "@/lib/paths"
 
-export function SuggestionsScreen({ navigate }: { navigate: (s: Screen) => void }) {
+export function SuggestionsScreen() {
+  const navigate = useNavigate()
   const [submitted, setSubmitted] = useState(false)
   const [idea, setIdea] = useState("")
   return (
@@ -12,7 +14,7 @@ export function SuggestionsScreen({ navigate }: { navigate: (s: Screen) => void 
       <ScreenHeader
         title="Help shape Craft Trail"
         subtitle="Every good trail starts with an idea"
-        goBack={() => navigate("more")}
+        goBack={() => navigate(paths.profile)}
       />
       <main className="content">
         {submitted ? (
@@ -25,7 +27,9 @@ export function SuggestionsScreen({ navigate }: { navigate: (s: Screen) => void 
               Thanks, Mara. Our small team reads every suggestion and may follow
               up with you.
             </p>
-            <Button onClick={() => navigate("more")}>Back to profile</Button>
+            <Button onClick={() => navigate(paths.profile)}>
+              Back to profile
+            </Button>
           </div>
         ) : (
           <>

@@ -1,5 +1,3 @@
-export type Screen = "map" | "passport" | "products" | "product-detail" | "search" | "profiler" | "itinerary" | "notifications" | "rewards" | "messages" | "reviews" | "events" | "suggestions" | "more" | "seller-dashboard" | "seller-products" | "seller-events" | "seller-messages" | "seller-profile" | "seller-qr"
-
 export type StoreData = {
   name: string
   place: string
@@ -34,3 +32,5 @@ export type EventData = {
   type: string
   spots: number
 }
+
+export type VerificationStatus = "Not submitted" | "Pending review" | "Verified"

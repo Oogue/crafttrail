@@ -1,15 +1,13 @@
+import { useNavigate } from "react-router"
 import { QrCode, ScanLine } from "lucide-react"
 import { Button } from "@/components/Button"
 import { ScreenHeader } from "@/components/ScreenHeader"
-import { type Screen } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function SellerQrScreen({
-  navigate,
-  toast,
-}: {
-  navigate: (s: Screen) => void
-  toast: (message: string) => void
-}) {
+export function SellerQrScreen() {
+  const navigate = useNavigate()
+  const { toast } = useAppState()
   const cells = Array.from(
     { length: 81 },
     (_, index) => (index * 7 + (index % 5)) % 3 !== 0,
@@ -19,7 +17,7 @@ export function SellerQrScreen({
       <ScreenHeader
         title="Store QR"
         subtitle="Your passport check-in"
-        goBack={() => navigate("seller-profile")}
+        goBack={() => navigate(paths.seller.profile)}
       />
       <main className="content">
         <div className="store-qr-card pattern">

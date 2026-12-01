@@ -1,25 +1,23 @@
 import { useState } from "react"
+import { useNavigate } from "react-router"
 import { ChevronDown, Navigation, Plus, Trash2, Users } from "lucide-react"
 import { Button } from "@/components/Button"
 import { IconButton } from "@/components/IconButton"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { stores } from "@/data/mock"
-import { type Screen } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function ItineraryScreen({
-  navigate,
-  toast,
-}: {
-  navigate: (s: Screen) => void
-  toast: (m: string) => void
-}) {
+export function ItineraryScreen() {
+  const navigate = useNavigate()
+  const { toast } = useAppState()
   const [stops, setStops] = useState(stores.slice(0, 2))
   return (
     <div className="screen scroll-screen">
       <ScreenHeader
         title="Saturday craft trail"
         subtitle={`${stops.length} stops · 3 hr 20 min`}
-        goBack={() => navigate("map")}
+        goBack={() => navigate(paths.map)}
         action={
           <IconButton
             label="Add stop"

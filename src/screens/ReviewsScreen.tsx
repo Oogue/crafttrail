@@ -1,17 +1,15 @@
 import { useState } from "react"
+import { useNavigate } from "react-router"
 import { Camera, Check, Plus, Star } from "lucide-react"
 import { Button } from "@/components/Button"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { images } from "@/data/mock"
-import { type Screen } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function ReviewsScreen({
-  navigate,
-  toast,
-}: {
-  navigate: (s: Screen) => void
-  toast: (m: string) => void
-}) {
+export function ReviewsScreen() {
+  const navigate = useNavigate()
+  const { toast } = useAppState()
   const [rating, setRating] = useState(0)
   const [review, setReview] = useState("")
   const [submitted, setSubmitted] = useState(false)
@@ -20,7 +18,7 @@ export function ReviewsScreen({
       <ScreenHeader
         title="Share your visit"
         subtitle="Help the craft community grow"
-        goBack={() => navigate("more")}
+        goBack={() => navigate(paths.profile)}
       />
       <main className="content">
         {submitted ? (
@@ -30,7 +28,7 @@ export function ReviewsScreen({
             </div>
             <h2>Salamat for sharing!</h2>
             <p>Your review helps thoughtful shoppers discover local makers.</p>
-            <Button onClick={() => navigate("more")}>Done</Button>
+            <Button onClick={() => navigate(paths.profile)}>Done</Button>
           </div>
         ) : (
           <>

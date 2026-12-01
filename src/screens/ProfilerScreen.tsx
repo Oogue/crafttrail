@@ -1,19 +1,17 @@
 import { useState } from "react"
+import { useNavigate } from "react-router"
 import { Check, Route, Sparkles } from "lucide-react"
 import { Button } from "@/components/Button"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { SectionTitle } from "@/components/SectionTitle"
 import { StoreCard } from "@/components/StoreCard"
 import { stores } from "@/data/mock"
-import { type Screen } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function ProfilerScreen({
-  navigate,
-  toast,
-}: {
-  navigate: (s: Screen) => void
-  toast: (m: string) => void
-}) {
+export function ProfilerScreen() {
+  const navigate = useNavigate()
+  const { toast } = useAppState()
   const [step, setStep] = useState(0)
   const [picks, setPicks] = useState<string[]>(["Textiles", "Homeware"])
   const choices = [
@@ -29,7 +27,7 @@ export function ProfilerScreen({
       <ScreenHeader
         title="Your craft compass"
         subtitle="Personalize your trail"
-        goBack={() => navigate("map")}
+        goBack={() => navigate(paths.map)}
         action={<Sparkles size={22} />}
       />
       <main className="content">
@@ -94,7 +92,7 @@ export function ProfilerScreen({
             <SectionTitle eyebrow="96% match" title="Your top recommendation" />
             <StoreCard
               store={stores[0]}
-              onSelect={() => navigate("products")}
+              onSelect={() => navigate(paths.explore)}
             />
             <div className="recommend-reasons">
               <span>Why this match</span>
@@ -105,7 +103,7 @@ export function ProfilerScreen({
               icon={Route}
               onClick={() => {
                 toast("Personal trail added to your itinerary")
-                navigate("itinerary")
+                navigate(paths.plan)
               }}
             >
               Add to my trail

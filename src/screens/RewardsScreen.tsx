@@ -3,21 +3,13 @@ import { Gift, TicketCheck } from "lucide-react"
 import { Button } from "@/components/Button"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { SectionTitle } from "@/components/SectionTitle"
-import { type Screen } from "@/types"
+import { useGoBack } from "@/hooks/useGoBack"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function RewardsScreen({
-  navigate,
-  toast,
-  points,
-  setPoints,
-  backTo,
-}: {
-  navigate: (s: Screen) => void
-  toast: (m: string) => void
-  points: number
-  setPoints: (points: number) => void
-  backTo: "passport" | "more"
-}) {
+export function RewardsScreen() {
+  const goBack = useGoBack()
+  const { points, setPoints, toast } = useAppState()
   const [redeemed, setRedeemed] = useState<string[]>([])
   const perks = [
     {
@@ -41,7 +33,7 @@ export function RewardsScreen({
       <ScreenHeader
         title="Rewards"
         subtitle="Good visits go further"
-        goBack={() => navigate(backTo)}
+        goBack={() => goBack(paths.profile)}
         action={<TicketCheck size={22} />}
       />
       <main className="content">

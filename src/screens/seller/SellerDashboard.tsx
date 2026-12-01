@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react"
+import { useNavigate } from "react-router"
 import {
   AlertTriangle,
   BadgeCheck,
@@ -17,23 +18,12 @@ import {
 import { Button } from "@/components/Button"
 import { IconButton } from "@/components/IconButton"
 import { SectionTitle } from "@/components/SectionTitle"
-import { type Screen, type ProductData } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function SellerDashboard({
-  navigate,
-  products,
-  verification,
-  setVerification,
-  toast,
-}: {
-  navigate: (s: Screen) => void
-  products: ProductData[]
-  verification: "Not submitted" | "Pending review" | "Verified"
-  setVerification: (
-    status: "Not submitted" | "Pending review" | "Verified",
-  ) => void
-  toast: (message: string) => void
-}) {
+export function SellerDashboard() {
+  const navigate = useNavigate()
+  const { products, verification, setVerification, toast } = useAppState()
   const [showForm, setShowForm] = useState(false)
   const [makerName, setMakerName] = useState("")
   const [madeIn, setMadeIn] = useState("")
@@ -60,7 +50,7 @@ export function SellerDashboard({
         <IconButton
           label="Open store QR"
           icon={QrCode}
-          onClick={() => navigate("seller-qr")}
+          onClick={() => navigate(paths.seller.qr)}
         />
       </div>
       <main className="content seller-content">
@@ -114,7 +104,7 @@ export function SellerDashboard({
         {lowStock && (
           <button
             className="low-stock-card"
-            onClick={() => navigate("seller-products")}
+            onClick={() => navigate(paths.seller.products)}
           >
             <AlertTriangle size={20} />
             <span>

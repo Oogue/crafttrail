@@ -1,26 +1,22 @@
 import { useState } from "react"
+import { useNavigate } from "react-router"
 import { CalendarDays, Clock3, MapPin } from "lucide-react"
 import { Button } from "@/components/Button"
 import { Chip } from "@/components/Chip"
 import { ScreenHeader } from "@/components/ScreenHeader"
-import { type Screen, type EventData } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function EventsScreen({
-  navigate,
-  toast,
-  events,
-}: {
-  navigate: (s: Screen) => void
-  toast: (m: string) => void
-  events: EventData[]
-}) {
+export function EventsScreen() {
+  const navigate = useNavigate()
+  const { events, toast } = useAppState()
   const [booked, setBooked] = useState<string[]>([])
   return (
     <div className="screen scroll-screen">
       <ScreenHeader
         title="Gather & learn"
         subtitle="Craft events around the city"
-        goBack={() => navigate("more")}
+        goBack={() => navigate(paths.profile)}
         action={<CalendarDays size={22} />}
       />
       <main className="content">

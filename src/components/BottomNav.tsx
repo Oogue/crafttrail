@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from "react-router"
 import {
   CircleUserRound,
   Compass,
@@ -6,41 +7,61 @@ import {
   Route,
   type LucideIcon,
 } from "lucide-react"
-import { type Screen } from "@/types"
+import { isWithin, paths } from "@/lib/paths"
 
-export function BottomNav({
-  screen,
-  navigate,
-}: {
-  screen: Screen
-  navigate: (screen: Screen) => void
-}) {
-  const items: { label: string; screen: Screen; icon: LucideIcon }[] = [
-    { label: "Map", screen: "map", icon: Map },
-    { label: "Passport", screen: "passport", icon: QrCode },
-    { label: "Explore", screen: "products", icon: Compass },
-    { label: "Plan", screen: "itinerary", icon: Route },
-    { label: "More", screen: "more", icon: CircleUserRound },
-  ]
+const items: {
+  label: string
+  to: string
+  icon: LucideIcon
+  isActive: (pathname: string) => boolean
+}[] = [
+  { label: "Map", to: paths.map, icon: Map, isActive: (p) => p === paths.map },
+  {
+    label: "Passport",
+    to: paths.passport,
+    icon: QrCode,
+    isActive: (p) => p === paths.passport,
+  },
+  {
+    label: "Explore",
+    to: paths.explore,
+    icon: Compass,
+    isActive: (p) => isWithin(p, paths.explore),
+  },
+  {
+    label: "Plan",
+    to: paths.plan,
+    icon: Route,
+    isActive: (p) => p === paths.plan,
+  },
+  {
+    label: "More",
+    to: paths.profile,
+    icon: CircleUserRound,
+    isActive: (p) =>
+      [
+        paths.profile,
+        paths.forYou,
+        paths.messages,
+        paths.reviews,
+        paths.events,
+        paths.suggestions,
+      ].some((base) => isWithin(p, base)),
+  },
+]
+
+export function BottomNav() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
   return (
     <nav className="bottom-nav" aria-label="Primary navigation">
       {items.map((item) => {
-        const active =
-          item.screen === screen ||
-          (item.screen === "products" && screen === "product-detail") ||
-          (item.screen === "more" &&
-            [
-              "profiler",
-              "messages",
-              "reviews",
-              "events",
-              "suggestions",
-            ].includes(screen))
+        const active = item.isActive(pathname)
         return (
           <button
-            key={item.screen}
+            key={item.to}
             className={active ? "active" : ""}
-            onClick={() => navigate(item.screen)}
+            onClick={() => navigate(item.to)}
           >
             <item.icon size={21} strokeWidth={active ? 2.5 : 1.9} />
             <span>{item.label}</span>

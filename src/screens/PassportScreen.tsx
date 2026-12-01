@@ -1,21 +1,20 @@
+import { useNavigate } from "react-router"
 import { Camera, Check, Gift, MapPin, QrCode } from "lucide-react"
 import { IconButton } from "@/components/IconButton"
 import { SectionTitle } from "@/components/SectionTitle"
 import { images } from "@/data/mock"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function PassportScreen({
-  points,
-  stamps,
-  scanned,
-  onScan,
-  openRewards,
-}: {
-  points: number
-  stamps: number
-  scanned: boolean
-  onScan: () => void
-  openRewards: () => void
-}) {
+export function PassportScreen() {
+  const navigate = useNavigate()
+  const {
+    points,
+    stamps,
+    hasScanned: scanned,
+    claimStamp: onScan,
+  } = useAppState()
+  const openRewards = () => navigate(paths.rewards)
   const scan = () => {
     if (!scanned) onScan()
   }

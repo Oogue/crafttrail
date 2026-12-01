@@ -1,19 +1,23 @@
 import { useState } from "react"
-import { Bell, Navigation, Search, SlidersHorizontal, Store } from "lucide-react"
+import { useNavigate } from "react-router"
+import {
+  Bell,
+  Navigation,
+  Search,
+  SlidersHorizontal,
+  Store,
+} from "lucide-react"
 import { Button } from "@/components/Button"
 import { Chip } from "@/components/Chip"
 import { IconButton } from "@/components/IconButton"
 import { StoreCard } from "@/components/StoreCard"
 import { stores } from "@/data/mock"
-import { type Screen } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function MapScreen({
-  navigate,
-  toast,
-}: {
-  navigate: (s: Screen) => void
-  toast: (m: string) => void
-}) {
+export function MapScreen() {
+  const navigate = useNavigate()
+  const { toast } = useAppState()
   const [selected, setSelected] = useState(0)
   return (
     <div className="screen map-screen">
@@ -27,10 +31,10 @@ export function MapScreen({
           <IconButton
             label="Notifications"
             icon={Bell}
-            onClick={() => navigate("notifications")}
+            onClick={() => navigate(paths.notifications)}
           />
         </div>
-        <button className="search-bar" onClick={() => navigate("search")}>
+        <button className="search-bar" onClick={() => navigate(paths.search)}>
           <Search size={19} />
           <span>Search shops, crafts, or places</span>
           <SlidersHorizontal size={18} />
@@ -78,7 +82,7 @@ export function MapScreen({
         <StoreCard
           store={stores[selected]}
           compact
-          onSelect={() => navigate("products")}
+          onSelect={() => navigate(paths.explore)}
         />
         <Button
           icon={Navigation}

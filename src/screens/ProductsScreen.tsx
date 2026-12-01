@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useNavigate } from "react-router"
 import { Heart, Search } from "lucide-react"
 import { Button } from "@/components/Button"
 import { Chip } from "@/components/Chip"
@@ -6,31 +7,27 @@ import { IconButton } from "@/components/IconButton"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { SectionTitle } from "@/components/SectionTitle"
 import { images } from "@/data/mock"
-import { type Screen, type ProductData } from "@/types"
+import { type ProductData } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function ProductsScreen({
-  navigate,
-  selectProduct,
-  products,
-  toast,
-}: {
-  navigate: (s: Screen) => void
-  selectProduct: (product: ProductData) => void
-  products: ProductData[]
-  toast: (m: string) => void
-}) {
+export function ProductsScreen() {
+  const navigate = useNavigate()
+  const { products, toast } = useAppState()
+  const selectProduct = (product: ProductData) =>
+    navigate(paths.product(product.id))
   const [liked, setLiked] = useState<string[]>([])
   return (
     <div className="screen scroll-screen">
       <ScreenHeader
         title="Explore local craft"
         subtitle="Made by hands, rooted in place"
-        goBack={() => navigate("map")}
+        goBack={() => navigate(paths.map)}
         action={
           <IconButton
             label="Search and filter"
             icon={Search}
-            onClick={() => navigate("search")}
+            onClick={() => navigate(paths.search)}
           />
         }
       />
@@ -61,7 +58,10 @@ export function ProductsScreen({
         <SectionTitle
           title="Thoughtfully made"
           action={
-            <button className="text-action" onClick={() => navigate("search")}>
+            <button
+              className="text-action"
+              onClick={() => navigate(paths.search)}
+            >
               Filter
             </button>
           }

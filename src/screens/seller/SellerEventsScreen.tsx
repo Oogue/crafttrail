@@ -1,23 +1,18 @@
 import { useState, type FormEvent } from "react"
+import { useNavigate } from "react-router"
 import { Plus } from "lucide-react"
 import { Button } from "@/components/Button"
 import { IconButton } from "@/components/IconButton"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { SectionTitle } from "@/components/SectionTitle"
 import { images } from "@/data/mock"
-import { type Screen, type EventData } from "@/types"
+import { type EventData } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function SellerEventsScreen({
-  navigate,
-  events,
-  setEvents,
-  toast,
-}: {
-  navigate: (screen: Screen) => void
-  events: EventData[]
-  setEvents: (events: EventData[]) => void
-  toast: (message: string) => void
-}) {
+export function SellerEventsScreen() {
+  const navigate = useNavigate()
+  const { events, setEvents, toast } = useAppState()
   const emptyForm = {
     title: "",
     type: "Live demonstration",
@@ -65,7 +60,7 @@ export function SellerEventsScreen({
       <ScreenHeader
         title="Store events"
         subtitle={`${storeEvents.length} upcoming`}
-        goBack={() => navigate("seller-dashboard")}
+        goBack={() => navigate(paths.seller.dashboard)}
         action={
           <IconButton
             label="Add event"

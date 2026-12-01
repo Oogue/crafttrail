@@ -8,7 +8,7 @@ persistence. The current design stays as it is. See `CLAUDE.md` for guardrails.
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Baseline: build fixes, CLAUDE.md, PLAN.md | done |
-| 1 | Split App.tsx into screens/components/types/data, add react-router | |
+| 1 | Split App.tsx into screens/components/types/data, add react-router | done, awaiting review |
 | 2 | Supabase schema + RLS, storage bucket, `claim-stamp` function, seed | |
 | 3 | Auth (email/password, Google if quick), role choice, seller onboarding | |
 | 4 | Replace mock data screen by screen (order below) | |

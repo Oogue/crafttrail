@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router"
 import {
   CalendarDays,
   ChevronRight,
@@ -11,56 +12,47 @@ import {
 } from "lucide-react"
 import { IconButton } from "@/components/IconButton"
 import { SectionTitle } from "@/components/SectionTitle"
-import { type Screen } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
 const featureItems: {
-  screen: Screen
+  to: string
   label: string
   note: string
   icon: LucideIcon
 }[] = [
   {
-    screen: "profiler",
+    to: paths.forYou,
     label: "For you",
     note: "Personal picks",
     icon: Sparkles,
   },
   {
-    screen: "messages",
+    to: paths.messages,
     label: "Messages",
     note: "Talk to stores",
     icon: MessageCircle,
   },
-  { screen: "reviews", label: "Reviews", note: "Share your visit", icon: Star },
+  { to: paths.reviews, label: "Reviews", note: "Share your visit", icon: Star },
   {
-    screen: "events",
+    to: paths.events,
     label: "Local events",
     note: "Learn & gather",
     icon: CalendarDays,
   },
   {
-    screen: "suggestions",
+    to: paths.suggestions,
     label: "Suggest a feature",
     note: "Help us grow",
     icon: Lightbulb,
   },
 ]
 
-export function MoreScreen({
-  navigate,
-  points,
-  stamps,
-  openRewards,
-  switchToSeller,
-  toast,
-}: {
-  navigate: (s: Screen) => void
-  points: number
-  stamps: number
-  openRewards: () => void
-  switchToSeller: () => void
-  toast: (message: string) => void
-}) {
+export function MoreScreen() {
+  const navigate = useNavigate()
+  const { points, stamps, toast } = useAppState()
+  const openRewards = () => navigate(paths.rewards)
+  const switchToSeller = () => navigate(paths.seller.dashboard)
   return (
     <div className="screen scroll-screen">
       <div className="profile-top pattern">
@@ -99,7 +91,7 @@ export function MoreScreen({
         <SectionTitle eyebrow="Your Craft Trail" title="Explore more" />
         <div className="feature-list">
           {featureItems.map((item) => (
-            <button key={item.screen} onClick={() => navigate(item.screen)}>
+            <button key={item.to} onClick={() => navigate(item.to)}>
               <div className="feature-icon">
                 <item.icon size={21} />
               </div>

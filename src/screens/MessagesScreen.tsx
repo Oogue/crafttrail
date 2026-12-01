@@ -1,17 +1,17 @@
 import { useState, type FormEvent } from "react"
+import { useNavigate, useParams } from "react-router"
 import { MessageCircle, Plus, Search, Send, Store } from "lucide-react"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { images } from "@/data/mock"
-import { type Screen } from "@/types"
+import { paths } from "@/lib/paths"
 
-export function MessagesScreen({
-  navigate,
-  seller = false,
-}: {
-  navigate: (s: Screen) => void
-  seller?: boolean
-}) {
-  const [selected, setSelected] = useState(false)
+export function MessagesScreen({ seller = false }: { seller?: boolean }) {
+  const navigate = useNavigate()
+  const { conversationId } = useParams()
+  const selected = Boolean(conversationId)
+  const listPath = seller ? paths.seller.messages : paths.messages
+  const openConversation = (id: string) =>
+    navigate(seller ? paths.seller.conversation(id) : paths.conversation(id))
   const [message, setMessage] = useState("")
   const [sent, setSent] = useState<string[]>([])
   const submit = (event: FormEvent) => {
@@ -28,7 +28,9 @@ export function MessagesScreen({
           subtitle={
             seller ? "Reply as Habi at Kultura" : "Chat directly with makers"
           }
-          goBack={() => navigate(seller ? "seller-dashboard" : "more")}
+          goBack={() =>
+            navigate(seller ? paths.seller.dashboard : paths.profile)
+          }
           action={<MessageCircle size={22} />}
         />
         <main className="content">
@@ -37,7 +39,11 @@ export function MessagesScreen({
             <input placeholder="Search conversations" />
           </label>
           <div className="conversation-list">
-            <button onClick={() => setSelected(true)}>
+            <button
+              onClick={() =>
+                openConversation(seller ? "mara-santos" : "habi-at-kultura")
+              }
+            >
               <img src={images.textiles} alt="" />
               <div>
                 <div>
@@ -52,7 +58,11 @@ export function MessagesScreen({
               </div>
               <i>2</i>
             </button>
-            <button onClick={() => setSelected(true)}>
+            <button
+              onClick={() =>
+                openConversation(seller ? "paolo-reyes" : "likha-clay-studio")
+              }
+            >
               <img src={images.pottery} alt="" />
               <div>
                 <div>
@@ -89,7 +99,7 @@ export function MessagesScreen({
             ? "Asking about Inabel Table Runner"
             : "Usually replies within 1 hour"
         }
-        goBack={() => setSelected(false)}
+        goBack={() => navigate(listPath)}
         action={<img className="chat-avatar" src={images.textiles} alt="" />}
       />
       <div className="chat-body">
@@ -113,7 +123,9 @@ export function MessagesScreen({
       <form className="message-form" onSubmit={submit}>
         <button
           type="button"
-          onClick={() => navigate(seller ? "seller-products" : "products")}
+          onClick={() =>
+            navigate(seller ? paths.seller.products : paths.explore)
+          }
         >
           <Plus size={20} />
         </button>

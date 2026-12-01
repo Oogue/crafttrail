@@ -1,18 +1,13 @@
+import { useNavigate } from "react-router"
 import { ChevronRight, Compass, QrCode, Settings2 } from "lucide-react"
 import { IconButton } from "@/components/IconButton"
-import { type Screen } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function SellerProfileScreen({
-  navigate,
-  switchToBuyer,
-  toast,
-  verification,
-}: {
-  navigate: (s: Screen) => void
-  switchToBuyer: () => void
-  toast: (message: string) => void
-  verification: "Not submitted" | "Pending review" | "Verified"
-}) {
+export function SellerProfileScreen() {
+  const navigate = useNavigate()
+  const { verification, toast } = useAppState()
+  const switchToBuyer = () => navigate(paths.profile)
   return (
     <div className="screen scroll-screen">
       <div className="profile-top pattern seller-profile-top">
@@ -31,7 +26,7 @@ export function SellerProfileScreen({
       <main className="content more-content">
         <button
           className="seller-profile-link"
-          onClick={() => navigate("seller-qr")}
+          onClick={() => navigate(paths.seller.qr)}
         >
           <div className="feature-icon">
             <QrCode size={21} />

@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useNavigate } from "react-router"
 import {
   Bell,
   CalendarDays,
@@ -10,9 +11,10 @@ import {
 } from "lucide-react"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { SectionTitle } from "@/components/SectionTitle"
-import { type Screen } from "@/types"
+import { paths } from "@/lib/paths"
 
-export function NotificationsScreen({ navigate }: { navigate: (s: Screen) => void }) {
+export function NotificationsScreen() {
+  const navigate = useNavigate()
   const [enabled, setEnabled] = useState(true)
   const alerts = [
     {
@@ -42,7 +44,7 @@ export function NotificationsScreen({ navigate }: { navigate: (s: Screen) => voi
       <ScreenHeader
         title="Around you"
         subtitle="Timely craft discoveries"
-        goBack={() => navigate("more")}
+        goBack={() => navigate(paths.profile)}
         action={<Settings2 size={21} />}
       />
       <main className="content">

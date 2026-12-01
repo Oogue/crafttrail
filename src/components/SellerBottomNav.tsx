@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from "react-router"
 import {
   CalendarDays,
   LayoutDashboard,
@@ -6,36 +7,61 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react"
-import { type Screen } from "@/types"
+import { isWithin, paths } from "@/lib/paths"
 
-export function SellerBottomNav({
-  screen,
-  navigate,
-}: {
-  screen: Screen
-  navigate: (screen: Screen) => void
-}) {
-  const items: { label: string; screen: Screen; icon: LucideIcon }[] = [
-    { label: "Dashboard", screen: "seller-dashboard", icon: LayoutDashboard },
-    { label: "Products", screen: "seller-products", icon: ShoppingBag },
-    { label: "Events", screen: "seller-events", icon: CalendarDays },
-    { label: "Messages", screen: "seller-messages", icon: MessageCircle },
-    { label: "Profile", screen: "seller-profile", icon: UserRound },
-  ]
+const items: {
+  label: string
+  to: string
+  icon: LucideIcon
+  isActive: (pathname: string) => boolean
+}[] = [
+  {
+    label: "Dashboard",
+    to: paths.seller.dashboard,
+    icon: LayoutDashboard,
+    isActive: (p) => p === paths.seller.dashboard,
+  },
+  {
+    label: "Products",
+    to: paths.seller.products,
+    icon: ShoppingBag,
+    isActive: (p) => p === paths.seller.products,
+  },
+  {
+    label: "Events",
+    to: paths.seller.events,
+    icon: CalendarDays,
+    isActive: (p) => p === paths.seller.events,
+  },
+  {
+    label: "Messages",
+    to: paths.seller.messages,
+    icon: MessageCircle,
+    isActive: (p) => isWithin(p, paths.seller.messages),
+  },
+  {
+    label: "Profile",
+    to: paths.seller.profile,
+    icon: UserRound,
+    isActive: (p) => p === paths.seller.profile || p === paths.seller.qr,
+  },
+]
+
+export function SellerBottomNav() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
   return (
     <nav
       className="bottom-nav seller-bottom-nav"
       aria-label="Seller navigation"
     >
       {items.map((item) => {
-        const active =
-          item.screen === screen ||
-          (item.screen === "seller-profile" && screen === "seller-qr")
+        const active = item.isActive(pathname)
         return (
           <button
-            key={item.screen}
+            key={item.to}
             className={active ? "active" : ""}
-            onClick={() => navigate(item.screen)}
+            onClick={() => navigate(item.to)}
           >
             <item.icon size={21} strokeWidth={active ? 2.5 : 1.9} />
             <span>{item.label}</span>

@@ -1,23 +1,18 @@
 import { useState, type FormEvent } from "react"
+import { useNavigate } from "react-router"
 import { Check, Image, Pencil, Plus } from "lucide-react"
 import { Button } from "@/components/Button"
 import { IconButton } from "@/components/IconButton"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { SectionTitle } from "@/components/SectionTitle"
 import { images } from "@/data/mock"
-import { type Screen, type ProductData } from "@/types"
+import { type ProductData } from "@/types"
+import { paths } from "@/lib/paths"
+import { useAppState } from "@/state/appState"
 
-export function SellerProductsScreen({
-  navigate,
-  products,
-  setProducts,
-  toast,
-}: {
-  navigate: (screen: Screen) => void
-  products: ProductData[]
-  setProducts: (products: ProductData[]) => void
-  toast: (message: string) => void
-}) {
+export function SellerProductsScreen() {
+  const navigate = useNavigate()
+  const { products, setProducts, toast } = useAppState()
   const sellerProducts = products.filter(
     (product) => product.maker === "Habi at Kultura",
   )
@@ -93,7 +88,7 @@ export function SellerProductsScreen({
       <ScreenHeader
         title="Store products"
         subtitle={`${sellerProducts.length} active listings`}
-        goBack={() => navigate("seller-dashboard")}
+        goBack={() => navigate(paths.seller.dashboard)}
         action={
           <IconButton label="Add product" icon={Plus} onClick={openAdd} />
         }
