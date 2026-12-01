@@ -7,7 +7,7 @@ persistence. The current design stays as it is. See `CLAUDE.md` for guardrails.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Baseline: build fixes, CLAUDE.md, PLAN.md | done, awaiting review |
+| 0 | Baseline: build fixes, CLAUDE.md, PLAN.md | done |
 | 1 | Split App.tsx into screens/components/types/data, add react-router | |
 | 2 | Supabase schema + RLS, storage bucket, `claim-stamp` function, seed | |
 | 3 | Auth (email/password, Google if quick), role choice, seller onboarding | |
@@ -153,7 +153,7 @@ only (no time estimates, which are out of scope).
 
 **For you** (`/for-you`): interest picks are saved to
 `profiles.interests`. Recommendations rank stores by overlap between
-`stores.tags` and interests (SQL, no AI). "% match" = overlap / picks. "Add to
+`stores.tags` and interests (SQL, no AI). "% match" = overlap / picks, replacing the hardcoded 96%. Card label reads "Craft Trail picks". "Add to
 my trail" adds the top store to the itinerary.
 
 **Profile / More** (`/profile`): display name, points, stamp count, role (shows
@@ -193,20 +193,21 @@ Function `claim-stamp`. Seed: 3 stores around Makati, the 4 products, 3
 events, 3 rewards, demo buyer Mara Santos and demo seller Charo Valdez (owner
 of Habi at Kultura).
 
-## Open questions (to settle before the phase that needs them)
+## Resolved questions (agreed 2026-12-02)
 
-1. **Store detail page:** the prototype has no store page. Store cards go to
-   Explore. Proposal: store card goes to Explore filtered to that store, and
-   the store review list lives on `/reviews?store=…`. No new store screen.
-2. **Product "Amihan Studio"** has no store in the prototype data. Proposal:
-   seed it as a 4th store (Makati area) so every product has an owner.
-3. **"Points redeemed" per store:** rewards are platform-wide, not tied to a
-   store. Proposal: count points from stamps earned at this store this week,
-   or add an optional `store_id` to redemptions. Pick one in Phase 4.
-4. **Review "Add photos" button:** wire it to Storage, or remove it.
-   Proposal: wire it (one image per review) since the bucket exists anyway.
-5. **"Craft Trail AI" label** on the For You card: the feature has no AI.
-   Proposal: keep the visual and change only the text to "Craft Trail picks".
+1. **Store page:** no new screen (design is frozen). Store cards open Explore
+   filtered to that store (`/explore?store=…`). Store reviews live at
+   `/reviews?store=…`.
+2. **Amihan Studio:** seeded as a 4th store in the Quezon City area with real
+   coordinates, so every product has an owning store.
+3. **Points redeemed per store:** `rewards.store_id` is nullable. Seller
+   dashboard "Points redeemed" = sum of `cost_points` for redemptions of that
+   store's rewards this week. Platform-wide rewards (`store_id IS NULL`) are
+   excluded from store stats. Seed a few Habi at Kultura rewards.
+4. **Review "Add photos":** wired to Storage, one photo per review, reusing
+   the seller image-upload component. Built last in Phase 4.
+5. **For You card:** text "Craft Trail AI" becomes "Craft Trail picks". The
+   fake "96% match" becomes a real percentage from interest/tag overlap.
 
 ## Out of scope
 
