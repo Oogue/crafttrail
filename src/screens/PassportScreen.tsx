@@ -2,19 +2,14 @@ import { Camera, Check, Gift, MapPin, QrCode } from "lucide-react"
 import { IconButton } from "@/components/IconButton"
 import { SectionTitle } from "@/components/SectionTitle"
 import { images } from "@/data/mock"
-import { type Screen } from "@/types"
 
 export function PassportScreen({
-  navigate,
-  toast,
   points,
   stamps,
   scanned,
   onScan,
   openRewards,
 }: {
-  navigate: (s: Screen) => void
-  toast: (m: string) => void
   points: number
   stamps: number
   scanned: boolean

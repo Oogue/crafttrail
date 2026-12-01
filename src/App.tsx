@@ -72,8 +72,6 @@ export default function App() {
       case "passport":
         return (
           <PassportScreen
-            navigate={navigate}
-            toast={toast}
             points={points}
             stamps={stamps}
             scanned={hasScanned}
