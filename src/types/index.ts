@@ -6,6 +6,8 @@ export type StoreData = {
   rating: string
   image: string
   accent: string
+  /** false hides the "Verified maker" line (pending/unsubmitted stores). */
+  verified?: boolean
 }
 
 export type ProductData = {

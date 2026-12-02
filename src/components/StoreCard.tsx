@@ -17,9 +17,11 @@ export function StoreCard({
     >
       <img src={store.image} alt={`${store.category} at ${store.name}`} />
       <div className="store-card-body">
-        <div className="verified">
-          <Check size={11} /> Verified maker
-        </div>
+        {store.verified !== false && (
+          <div className="verified">
+            <Check size={11} /> Verified maker
+          </div>
+        )}
         <h3>{store.name}</h3>
         <p>{store.category}</p>
         <div className="meta-row">

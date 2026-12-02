@@ -1,9 +1,30 @@
+type ReviewTarget = {
+  storeId?: string
+  productId?: string
+}
+
 /** Every route in the app. Use these instead of string literals. */
 export const paths = {
   map: "/",
   passport: "/passport",
   explore: "/explore",
   product: (productId: string) => `/explore/${productId}`,
+  /** Explore filtered to a store / price / category (all optional). */
+  exploreWith: (
+    filters: Record<string, string | number | null | undefined>,
+  ) => {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(filters)) {
+      if (value != null && value !== "") params.set(key, String(value))
+    }
+    const query = params.toString()
+    return query ? `/explore?${query}` : "/explore"
+  },
+  /** Reviews for a store or one product. */
+  reviewsFor: (target: ReviewTarget) =>
+    target.productId
+      ? `/reviews?product=${target.productId}`
+      : `/reviews?store=${target.storeId}`,
   search: "/search",
   forYou: "/for-you",
   plan: "/plan",
