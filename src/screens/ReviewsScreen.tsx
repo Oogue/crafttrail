@@ -1,15 +1,19 @@
 import { useState } from "react"
-import { useNavigate } from "react-router"
+import { useNavigate, useSearchParams } from "react-router"
 import { Camera, Check, Plus, Star } from "lucide-react"
 import { Button } from "@/components/Button"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { images } from "@/data/mock"
+import { useReviewTarget } from "@/hooks/useReviewTarget"
 import { paths } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
 
 export function ReviewsScreen() {
   const navigate = useNavigate()
   const { toast } = useAppState()
+  const [params] = useSearchParams()
+  // Batch 4B replaces the remaining sample content (list, submit, default).
+  const target = useReviewTarget(params.get("product"), params.get("store"))
   const [rating, setRating] = useState(0)
   const [review, setReview] = useState("")
   const [submitted, setSubmitted] = useState(false)
@@ -33,11 +37,11 @@ export function ReviewsScreen() {
         ) : (
           <>
             <article className="review-store">
-              <img src={images.textiles} alt="" />
+              <img src={target.data?.image ?? images.textiles} alt="" />
               <div>
                 <span>Reviewing</span>
-                <h3>Habi at Kultura</h3>
-                <p>Visited today · Makati</p>
+                <h3>{target.data?.title ?? "Habi at Kultura"}</h3>
+                <p>{target.data?.subtitle ?? "Visited today · Makati"}</p>
               </div>
             </article>
             <div className="rating-block">

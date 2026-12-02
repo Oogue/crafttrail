@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Navigate, useNavigate, useParams } from "react-router"
+import { useNavigate, useParams } from "react-router"
 import {
   ArrowLeft,
   Check,
@@ -19,31 +19,97 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/Button"
 import { IconButton } from "@/components/IconButton"
-import { type ProductData } from "@/types"
+import { ScreenHeader } from "@/components/ScreenHeader"
+import { StatusCard } from "@/components/StatusCard"
+import { loadErrorDetail } from "@/lib/errors"
+import {
+  useFavoriteIds,
+  useProduct,
+  useToggleFavorite,
+} from "@/hooks/useProducts"
+import { peso, ratingText } from "@/lib/format"
 import { paths } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
 
+type Product = NonNullable<ReturnType<typeof useProduct>["data"]>
+
+/** Points a buyer earns for a passport stamp (see claim_stamp_for_user). */
+const STAMP_POINTS = 140
+
 export function ProductDetailScreen() {
+  const navigate = useNavigate()
   const { productId } = useParams()
-  const { products } = useAppState()
-  const product = products.find((item) => item.id === productId)
-  if (!product) return <Navigate to={paths.explore} replace />
-  return <ProductDetail key={product.id} product={product} />
+  const product = useProduct(productId)
+
+  if (product.data) {
+    return <ProductDetail key={product.data.id} product={product.data} />
+  }
+  return (
+    <div className="screen scroll-screen">
+      <ScreenHeader title="Piece" goBack={() => navigate(paths.explore)} />
+      <main className="content">
+        {product.isPending ? (
+          <StatusCard kind="loading" title="Loading this piece…" />
+        ) : product.isError ? (
+          <StatusCard
+            kind="error"
+            title="Couldn’t load this piece"
+            detail={loadErrorDetail(product.error)}
+            action={
+              <button className="text-action" onClick={() => product.refetch()}>
+                Try again
+              </button>
+            }
+          />
+        ) : (
+          <StatusCard
+            kind="empty"
+            title="This piece is no longer listed"
+            detail="The maker may have sold it or taken it down."
+            action={
+              <button
+                className="text-action"
+                onClick={() => navigate(paths.explore)}
+              >
+                Back to Explore
+              </button>
+            }
+          />
+        )}
+      </main>
+    </div>
+  )
 }
 
-function ProductDetail({ product }: { product: ProductData }) {
+function ProductDetail({ product }: { product: Product }) {
   const navigate = useNavigate()
   const { toast } = useAppState()
-  const [liked, setLiked] = useState(false)
+  const favorites = useFavoriteIds()
+  const toggleFavorite = useToggleFavorite()
+  const liked = favorites.data?.has(product.id) ?? false
   const [quantity, setQuantity] = useState(1)
   const [reserved, setReserved] = useState(false)
+  const store = product.stores
+  const soldOut = product.stock <= 0
+  // Keep the chosen quantity valid if the seller lowers the stock.
+  const shownQuantity = Math.max(
+    1,
+    Math.min(quantity, Math.max(product.stock, 1)),
+  )
+
+  const reviewsLabel =
+    product.review_count === 0
+      ? "No reviews yet"
+      : `${ratingText(product.rating)} · ${product.review_count} ${
+          product.review_count === 1 ? "review" : "reviews"
+        }`
 
   return (
     <div className="screen scroll-screen product-detail-screen">
       <div className="product-detail-hero">
         <img
-          src={product.image}
-          alt={`${product.name}, handmade by ${product.maker}`}
+          src={product.image_url ?? ""}
+          alt={`${product.name}, handmade by ${store.name}`}
         />
         <div className="detail-hero-actions">
           <IconButton
@@ -61,7 +127,7 @@ function ProductDetail({ product }: { product: ProductData }) {
               icon={Heart}
               active={liked}
               onClick={() => {
-                setLiked(!liked)
+                toggleFavorite.mutate({ productId: product.id, saved: liked })
                 toast(
                   liked
                     ? "Removed from saved pieces"
@@ -76,7 +142,7 @@ function ProductDetail({ product }: { product: ProductData }) {
             />
           </div>
         </div>
-        <div className="image-count">1 / 3</div>
+        <div className="image-count">1 / 1</div>
       </div>
 
       <main className="product-detail-content">
@@ -84,32 +150,38 @@ function ProductDetail({ product }: { product: ProductData }) {
           <span>One-of-a-kind piece</span>
           <button
             className="review-link"
-            onClick={() => navigate(paths.reviews)}
+            onClick={() =>
+              navigate(paths.reviewsFor({ productId: product.id }))
+            }
           >
-            <Star size={13} fill="currentColor" /> 4.9 · 28 reviews
+            <Star size={13} fill="currentColor" /> {reviewsLabel}
           </button>
         </div>
         <h1>{product.name}</h1>
         <div className="detail-price-row">
-          <strong>{product.price}</strong>
-          <span>Only {product.stock} left</span>
+          <strong>{peso(product.price)}</strong>
+          <span>{soldOut ? "Sold out" : `Only ${product.stock} left`}</span>
         </div>
 
         <button
           className="maker-detail"
-          onClick={() => toast(`${product.maker} maker profile opened`)}
+          onClick={() => navigate(paths.exploreWith({ store: store.id }))}
         >
-          <img src={product.image} alt="" />
+          <img src={store.image_url ?? product.image_url ?? ""} alt="" />
           <span>
             <small>Handmade by</small>
-            <strong>{product.maker}</strong>
+            <strong>{store.name}</strong>
             <em>
-              <MapPin size={12} /> {product.location}
+              <MapPin size={12} /> {product.origin}
             </em>
           </span>
-          <span className="verified-maker">
-            <Check size={12} /> Verified
-          </span>
+          {store.verification_status === "verified" ? (
+            <span className="verified-maker">
+              <Check size={12} /> Verified
+            </span>
+          ) : (
+            <span />
+          )}
           <ChevronRight size={18} />
         </button>
 
@@ -131,7 +203,7 @@ function ProductDetail({ product }: { product: ProductData }) {
             <Clock3 size={20} />
             <span>
               <small>Availability</small>
-              <strong>{product.leadTime}</strong>
+              <strong>{product.lead_time}</strong>
             </span>
           </div>
           <div>
@@ -148,8 +220,8 @@ function ProductDetail({ product }: { product: ProductData }) {
           <div>
             <strong>Pick up from the maker</strong>
             <p>
-              See the shop, meet the hands behind the piece, and earn 130 trail
-              points.
+              See the shop, meet the hands behind the piece, and earn{" "}
+              {STAMP_POINTS} trail points.
             </p>
           </div>
         </div>
@@ -158,23 +230,26 @@ function ProductDetail({ product }: { product: ProductData }) {
           <div className="quantity-control" aria-label="Quantity">
             <button
               aria-label="Decrease quantity"
-              onClick={() => setQuantity(Math.max(1, quantity - 1))}
+              onClick={() => setQuantity(Math.max(1, shownQuantity - 1))}
             >
               <Minus size={16} />
             </button>
-            <span>{quantity}</span>
+            <span>{shownQuantity}</span>
             <button
               aria-label="Increase quantity"
-              onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
+              onClick={() =>
+                setQuantity(Math.min(product.stock, shownQuantity + 1))
+              }
             >
               <Plus size={16} />
             </button>
           </div>
           <Button
             icon={reserved ? Check : ShoppingBag}
+            disabled={soldOut}
             onClick={() => {
               setReserved(true)
-              toast(`${quantity} × ${product.name} reserved for pickup`)
+              toast(`${shownQuantity} × ${product.name} reserved for pickup`)
             }}
           >
             {reserved ? "Reserved" : "Reserve this piece"}
