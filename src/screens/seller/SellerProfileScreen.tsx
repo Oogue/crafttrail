@@ -1,26 +1,32 @@
 import { useNavigate } from "react-router"
 import { ChevronRight, Compass, QrCode, Settings2 } from "lucide-react"
 import { IconButton } from "@/components/IconButton"
+import { useMyStore, verificationLabel } from "@/hooks/useMyStore"
+import { firstName, initials, useProfile } from "@/hooks/useProfile"
 import { paths } from "@/lib/paths"
-import { useAppState } from "@/state/appState"
 
 export function SellerProfileScreen() {
   const navigate = useNavigate()
-  const { verification, toast } = useAppState()
+  const profile = useProfile()
+  const store = useMyStore()
+  const name = profile.data?.display_name ?? ""
   const switchToBuyer = () => navigate(paths.profile)
   return (
     <div className="screen scroll-screen">
       <div className="profile-top pattern seller-profile-top">
-        <div className="profile-avatar">CV</div>
+        <div className="profile-avatar">{initials(name)}</div>
         <div>
           <span>Store owner</span>
-          <h1>Charo Valdez</h1>
-          <p>Habi at Kultura · {verification}</p>
+          <h1>{name}</h1>
+          <p>
+            {store.data?.name} ·{" "}
+            {verificationLabel(store.data?.verification_status)}
+          </p>
         </div>
         <IconButton
           label="Seller settings"
           icon={Settings2}
-          onClick={() => toast("Seller settings opened")}
+          onClick={() => navigate(paths.seller.settings)}
         />
       </div>
       <main className="content more-content">
@@ -46,13 +52,13 @@ export function SellerProfileScreen() {
           </div>
           <div>
             <strong>Switch to buyer view</strong>
-            <span>Discover local craft as Mara</span>
+            <span>Discover local craft as {firstName(name)}</span>
           </div>
           <ChevronRight size={18} />
         </button>
         <div className="community-note">
-          <span>Habi at Kultura</span>
-          <p>Sharing Ilocano weaving traditions with a new generation.</p>
+          <span>{store.data?.name}</span>
+          <p>{store.data?.description}</p>
         </div>
       </main>
     </div>

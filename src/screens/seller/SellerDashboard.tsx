@@ -18,12 +18,16 @@ import {
 import { Button } from "@/components/Button"
 import { IconButton } from "@/components/IconButton"
 import { SectionTitle } from "@/components/SectionTitle"
+import { useMyStore } from "@/hooks/useMyStore"
+import { useProfile } from "@/hooks/useProfile"
 import { paths } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
 
 export function SellerDashboard() {
   const navigate = useNavigate()
   const { products, verification, setVerification, toast } = useAppState()
+  const profile = useProfile()
+  const store = useMyStore()
   const [showForm, setShowForm] = useState(false)
   const [makerName, setMakerName] = useState("")
   const [madeIn, setMadeIn] = useState("")
@@ -44,8 +48,8 @@ export function SellerDashboard() {
       <div className="seller-hero pattern">
         <div>
           <span>Seller dashboard</span>
-          <h1>Habi at Kultura</h1>
-          <p>Welcome back, Charo Valdez</p>
+          <h1>{store.data?.name}</h1>
+          <p>Welcome back, {profile.data?.display_name}</p>
         </div>
         <IconButton
           label="Open store QR"

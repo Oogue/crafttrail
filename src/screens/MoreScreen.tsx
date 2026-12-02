@@ -12,6 +12,8 @@ import {
 } from "lucide-react"
 import { IconButton } from "@/components/IconButton"
 import { SectionTitle } from "@/components/SectionTitle"
+import { useMyStore } from "@/hooks/useMyStore"
+import { initials, useProfile } from "@/hooks/useProfile"
 import { paths } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
 
@@ -50,22 +52,26 @@ const featureItems: {
 
 export function MoreScreen() {
   const navigate = useNavigate()
-  const { points, stamps, toast } = useAppState()
+  const { points, stamps } = useAppState()
+  const profile = useProfile()
+  const isSeller = profile.data?.role === "seller"
+  const store = useMyStore()
+  const name = profile.data?.display_name ?? ""
   const openRewards = () => navigate(paths.rewards)
   const switchToSeller = () => navigate(paths.seller.dashboard)
   return (
     <div className="screen scroll-screen">
       <div className="profile-top pattern">
-        <div className="profile-avatar">M</div>
+        <div className="profile-avatar">{initials(name).slice(0, 1)}</div>
         <div>
           <span>Mabuhay,</span>
-          <h1>Mara Santos</h1>
+          <h1>{name}</h1>
           <p>Habì Explorer · {stamps} stamps</p>
         </div>
         <IconButton
           label="Profile settings"
           icon={Settings2}
-          onClick={() => toast("Profile settings opened")}
+          onClick={() => navigate(paths.settings)}
         />
       </div>
       <main className="content more-content">
@@ -78,16 +84,18 @@ export function MoreScreen() {
             View rewards <ChevronRight size={16} />
           </span>
         </button>
-        <button className="seller-switch-card" onClick={switchToSeller}>
-          <div className="feature-icon">
-            <Store size={21} />
-          </div>
-          <div>
-            <strong>Switch to seller view</strong>
-            <span>Manage Habi at Kultura</span>
-          </div>
-          <ChevronRight size={18} />
-        </button>
+        {isSeller && (
+          <button className="seller-switch-card" onClick={switchToSeller}>
+            <div className="feature-icon">
+              <Store size={21} />
+            </div>
+            <div>
+              <strong>Switch to seller view</strong>
+              <span>Manage {store.data?.name ?? "your store"}</span>
+            </div>
+            <ChevronRight size={18} />
+          </button>
+        )}
         <SectionTitle eyebrow="Your Craft Trail" title="Explore more" />
         <div className="feature-list">
           {featureItems.map((item) => (

@@ -3,10 +3,12 @@ import { useNavigate, useParams } from "react-router"
 import { MessageCircle, Plus, Search, Send, Store } from "lucide-react"
 import { ScreenHeader } from "@/components/ScreenHeader"
 import { images } from "@/data/mock"
+import { useMyStore } from "@/hooks/useMyStore"
 import { paths } from "@/lib/paths"
 
 export function MessagesScreen({ seller = false }: { seller?: boolean }) {
   const navigate = useNavigate()
+  const store = useMyStore()
   const { conversationId } = useParams()
   const selected = Boolean(conversationId)
   const listPath = seller ? paths.seller.messages : paths.messages
@@ -26,7 +28,9 @@ export function MessagesScreen({ seller = false }: { seller?: boolean }) {
         <ScreenHeader
           title={seller ? "Customer messages" : "Messages"}
           subtitle={
-            seller ? "Reply as Habi at Kultura" : "Chat directly with makers"
+            seller
+              ? `Reply as ${store.data?.name ?? "your store"}`
+              : "Chat directly with makers"
           }
           goBack={() =>
             navigate(seller ? paths.seller.dashboard : paths.profile)

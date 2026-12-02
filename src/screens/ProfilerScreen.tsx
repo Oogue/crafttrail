@@ -6,12 +6,14 @@ import { ScreenHeader } from "@/components/ScreenHeader"
 import { SectionTitle } from "@/components/SectionTitle"
 import { StoreCard } from "@/components/StoreCard"
 import { stores } from "@/data/mock"
+import { firstName, useProfile } from "@/hooks/useProfile"
 import { paths } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
 
 export function ProfilerScreen() {
   const navigate = useNavigate()
   const { toast } = useAppState()
+  const profile = useProfile()
   const [step, setStep] = useState(0)
   const [picks, setPicks] = useState<string[]>(["Textiles", "Homeware"])
   const choices = [
@@ -37,7 +39,7 @@ export function ProfilerScreen() {
           <h2>
             {step === 0
               ? "What catches your eye?"
-              : "Your trail is ready, Mara"}
+              : `Your trail is ready, ${firstName(profile.data?.display_name)}`}
           </h2>
           <p>
             {step === 0
