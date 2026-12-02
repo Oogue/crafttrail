@@ -833,6 +833,35 @@ export type Database = {
         }[]
       }
       redeem_reward: { Args: { p_reward_id: string }; Returns: Json }
+      search_stores: {
+        Args: {
+          p_category?: string
+          p_lat?: number
+          p_lng?: number
+          p_max_km?: number
+          p_max_price?: number
+          p_query?: string
+          p_verified_only?: boolean
+        }
+        Returns: {
+          category: string
+          city: string
+          description: string
+          distance_km: number
+          id: string
+          image_url: string
+          lat: number
+          lng: number
+          min_price: number
+          name: string
+          province: string
+          rating: number
+          review_count: number
+          specialty: string
+          tags: string[]
+          verification_status: Database["public"]["Enums"]["verification_status"]
+        }[]
+      }
       submit_store_verification: {
         Args: { p_made_in: string; p_maker_name: string; p_photo_url: string }
         Returns: Database["public"]["Enums"]["verification_status"]
