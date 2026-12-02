@@ -3,10 +3,12 @@ import { useNavigate } from "react-router"
 import { ChevronDown, Lightbulb, Send } from "lucide-react"
 import { Button } from "@/components/Button"
 import { ScreenHeader } from "@/components/ScreenHeader"
+import { firstName, useProfile } from "@/hooks/useProfile"
 import { paths } from "@/lib/paths"
 
 export function SuggestionsScreen() {
   const navigate = useNavigate()
+  const profile = useProfile()
   const [submitted, setSubmitted] = useState(false)
   const [idea, setIdea] = useState("")
   return (
@@ -24,8 +26,8 @@ export function SuggestionsScreen() {
             </div>
             <h2>Your idea is on the trail</h2>
             <p>
-              Thanks, Mara. Our small team reads every suggestion and may follow
-              up with you.
+              Thanks, {firstName(profile.data?.display_name)}. Our small team
+              reads every suggestion and may follow up with you.
             </p>
             <Button onClick={() => navigate(paths.profile)}>
               Back to profile
