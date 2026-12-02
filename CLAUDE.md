@@ -37,7 +37,9 @@ npm run gen:types  # regenerate src/types/database.ts from the live schema
 
 **oxfmt 0.2 bug:** it deletes the `;` between members of single-line type
 literals (`{ a: string; b: number }` becomes invalid). That caused the
-original export's syntax error. Never run it on `src/types/database.ts`.
+original export's syntax error. Never run it on `src/types/database.ts`, and
+write object types on multiple lines (one member per line), never
+`{ a: string; b: number }` on one line. Typecheck catches it if it slips.
 
 Every phase ends with `typecheck` and `build` passing, plus a commit.
 
@@ -67,6 +69,23 @@ scripts/
   rls-test.mjs      RLS proof (npm run test:rls)
 ```
 
+## Auth
+
+- Email + password only (no OAuth yet). Settings live in
+  `supabase/config.toml` and are pushed with
+  `supabase config diff --remote=irxhhuhuxqgnmqknsyuv` (review) then
+  `supabase config push --remote=irxhhuhuxqgnmqknsyuv`. Keep the diff limited
+  to what you mean to change.
+- Role is chosen at sign-up (`options.data.role`); the `on_auth_user_created`
+  trigger accepts only `seller`, everything else becomes `buyer`. Never read
+  the role from `user_metadata` in the app; read `profiles.role`.
+- `src/auth/AuthProvider` holds the session; `useProfile` / `useMyStore`
+  (TanStack Query) load the profile and the seller's store.
+- Route guards (`src/components/RouteGuards.tsx`): `RequireAuth` (signed-out
+  users go to `/login`, then back to where they were), `RequireSeller`
+  (`/seller/*`), `RequireStore` (sellers without a store go to onboarding).
+- Sign out with `useSignOut` (marks the navigation so no return page is kept).
+
 ## Database conventions
 
 - New migration = new file `supabase/migrations/<UTC timestamp>_<name>.sql`,
@@ -85,6 +104,9 @@ scripts/
 - Points change only via `claim_stamp_for_user` (service role, called by the
   claim-stamp Edge Function) and `redeem_reward`. Both write the
   `points_ledger`, and a trigger keeps `profiles.points_balance` in sync.
+- `private.approve_store_verification` is dead code. Dropping it was declined
+  by the confirmation prompt twice (Phase 2 and 3); leave it until a human
+  approves the drop.
 - Approve a store's verification (operator, dashboard SQL editor):
   `update public.stores set verification_status = 'verified' where id = '…' and verification_status = 'pending';`
 - After every schema change: run the security + performance advisors and

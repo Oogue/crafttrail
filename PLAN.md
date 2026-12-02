@@ -9,8 +9,8 @@ persistence. The current design stays as it is. See `CLAUDE.md` for guardrails.
 |---|---|---|
 | 0 | Baseline: build fixes, CLAUDE.md, PLAN.md | done |
 | 1 | Split App.tsx into screens/components/types/data, add react-router | done |
-| 2 | Supabase schema + RLS, storage bucket, `claim-stamp` function, seed | done, awaiting review |
-| 3 | Auth (email/password, Google if quick), role choice, seller onboarding | |
+| 2 | Supabase schema + RLS, storage bucket, `claim-stamp` function, seed | done |
+| 3 | Auth (email/password), role choice, seller onboarding, settings | done, awaiting review |
 | 4 | Replace mock data screen by screen (order below) | |
 | 5 | RLS test checklist, lint/advisors, PWA, README, deploy | |
 
@@ -212,6 +212,24 @@ in the gitignored `.env.test.local`.
 
 **Images:** seed rows use the prototype's Unsplash URLs. Replace them with
 real photos once stores upload their own (Storage bucket `store-media`).
+
+**Before real users (required)**
+- Turn email confirmation back ON (`[auth.email] enable_confirmations = true`
+  in `supabase/config.toml`, then `supabase config push`) and configure a
+  custom SMTP sender. Confirmation is OFF during development only because the
+  built-in sender allows just a few emails per hour.
+
+**Phase 3 notes**
+- Accounts added by tests: QA Seller with "QA Test Store" (Makati; visible to
+  buyers), plus throwaway `qa.role-*` / `qa.onboarding-*` accounts from each
+  test run (no stores, not visible). Delete with SQL when convenient.
+- Left for Phase 4 (mock content): the seller dashboard verification card
+  still uses mock state (the seller profile already shows the real status),
+  chat partner names, the passport "+140 points · Habi at Kultura" line,
+  notifications, and the seller product/event lists.
+- "Thanks, Mara." on Suggest a Feature is unchanged (screen is frozen).
+- Bundle is now ~560 kB (supabase-js); consider route-level code splitting
+  in Phase 5.
 
 **Known follow-ups**
 - Leaked-password protection (security advisor WARN) needs the Pro plan. On
