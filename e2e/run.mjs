@@ -8,6 +8,7 @@ import { cleanupRun, runId } from "../scripts/lib/testRun.mjs"
 const all = ["auth", "discovery"]
 const suites = process.argv.slice(2).length ? process.argv.slice(2) : all
 
+// Final safety net (e.g. a suite crashed before its own cleanup).
 let cleaned = false
 const cleanup = () => {
   if (cleaned) return
@@ -36,6 +37,9 @@ try {
     const res = await run(browser)
     failed += res.failed
     console.log(`screenshots: ${res.dir}`)
+    // Remove this suite's test accounts/stores before the next suite runs,
+    // so test data never outlives the suite that created it.
+    console.log(cleanupRun() ? "cleanup: suite test data removed" : "cleanup FAILED")
   }
 } finally {
   await browser.close()

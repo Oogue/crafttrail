@@ -23,8 +23,12 @@ export async function run(browser) {
   await p.type('input[aria-label="Your name"]', "Duplicate Test")
   await p.type('input[aria-label="Email"]', env.TEST_MARA_EMAIL)
   await p.type('input[aria-label="Password"]', "not-the-real-pass-123")
-  await page.click('form button[type="submit"]')
-  const dup = await p.waitText('[role="alert"]', "already registered", 30_000)
+  let dup = null
+  for (let attempt = 0; attempt < 3 && !dup?.includes("already registered"); attempt++) {
+    await page.click('form button[type="submit"]')
+    await p.waitFor(async () => /registered|reach/.test((await p.text('[role="alert"]')) ?? ""), 30_000)
+    dup = await p.text('[role="alert"]')
+  }
   r.check(dup?.includes("That email is already registered"), "existing email → plain error", dup)
   await p.clickText(".chip", "Sign in")
   await p.signIn(env.TEST_MARA_EMAIL, "definitely-wrong-password")

@@ -76,7 +76,9 @@ export async function run(browser) {
   // Nearest store first, with a real distance from the BGC position
   const first = await p.text(".map-preview h3")
   const distText = await p.text(".map-preview .meta-row span")
-  const { data: firstStore } = await api.rpc("search_stores", { p_lat: BGC.latitude, p_lng: BGC.longitude }).limit(1).single()
+  const { data: firstStore } = await withNetworkRetry(() =>
+    api.rpc("search_stores", { p_lat: BGC.latitude, p_lng: BGC.longitude }).limit(1).single(),
+  )
   r.check(first === firstStore?.name, "preview shows the nearest store", `${first}`)
   const expected = haversineKm({ lat: BGC.latitude, lng: BGC.longitude }, { lat: firstStore.lat, lng: firstStore.lng })
   const shown = parseFloat(distText)
@@ -147,7 +149,9 @@ export async function run(browser) {
   // ---------------------------------------------------------------- Product detail
   await p.goto(`/explore/${ID.inabel}`)
   await page.waitForSelector(".detail-price-row span", { timeout: 30_000 })
-  const { data: inabel } = await api.from("products").select("stock, rating, review_count").eq("id", ID.inabel).single()
+  const { data: inabel } = await withNetworkRetry(() =>
+    api.from("products").select("stock, rating, review_count").eq("id", ID.inabel).single(),
+  )
   r.check((await p.text(".detail-price-row span")) === `Only ${inabel.stock} left`, "\"Only N left\" shows the real stock", await p.text(".detail-price-row span"))
   const reviewLine = await p.text(".review-link")
   r.check(reviewLine === `${Number(inabel.rating).toFixed(1)} · ${inabel.review_count} reviews`, "review line shows the real rating and count", reviewLine)
