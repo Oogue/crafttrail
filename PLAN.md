@@ -10,8 +10,8 @@ persistence. The current design stays as it is. See `CLAUDE.md` for guardrails.
 | 0 | Baseline: build fixes, CLAUDE.md, PLAN.md | done |
 | 1 | Split App.tsx into screens/components/types/data, add react-router | done |
 | 2 | Supabase schema + RLS, storage bucket, `claim-stamp` function, seed | done |
-| 3 | Auth (email/password), role choice, seller onboarding, settings | done, awaiting review |
-| 4 | Replace mock data screen by screen (order below) | |
+| 3 | Auth (email/password), role choice, seller onboarding, settings | done |
+| 4 | Replace mock data screen by screen: 4A discovery done (awaiting review); 4B reviews/passport/rewards; 4C social/planning; 4D seller | in progress |
 | 5 | RLS test checklist, lint/advisors, PWA, README, deploy | |
 
 ## Decisions (agreed 2026-12-01)
@@ -230,6 +230,22 @@ real photos once stores upload their own (Storage bucket `store-media`).
 - "Thanks, Mara." on Suggest a Feature is unchanged (screen is frozen).
 - Bundle is now ~560 kB (supabase-js); consider route-level code splitting
   in Phase 5.
+
+**Before public launch (required)**
+- Map tiles: the free OpenStreetMap tile server (tile.openstreetmap.org) is
+  fine for development but its usage policy does not allow production apps
+  with real traffic. Switch `OSM_STYLE` in `src/screens/MapScreen.tsx` to a
+  tile provider (for example MapTiler's free tier) and keep the attribution.
+
+**Batch 4A decisions**
+- Explore "Gifts" chip = pieces at ₱1,000 or less (there is no gift
+  category). "For you" shows everything until the For You ranking (4C).
+- Search price slider = "stores with at least one piece up to ₱X"; picking a
+  result opens Explore for that store with the same price limit. The label
+  keeps the prototype's "₱200 — ₱X" format.
+- Product detail shows "1 / 1" images (one image per product today) and
+  "earn 140 trail points" (the real stamp value; the prototype said 130).
+- "Handmade by" opens Explore filtered to that store (no store page).
 
 **Known follow-ups**
 - Leaked-password protection (security advisor WARN) needs the Pro plan. On

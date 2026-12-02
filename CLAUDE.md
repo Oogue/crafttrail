@@ -30,10 +30,17 @@ npm run build      # typecheck + vite build -> dist/
 npm run preview    # serve dist/
 npm run format     # oxfmt (hand-written sources only, see note below)
 npm run test:rls   # RLS / privilege proof against the live project
+npm run e2e        # browser checks (builds, serves, screenshots, cleans up)
+npm run e2e -- discovery   # one suite (auth, discovery, ...)
 npm run gen:types  # regenerate src/types/database.ts from the live schema
 ```
 
-`test:rls` reads `.env.local` and `.env.test.local` (both gitignored).
+`test:rls` and `e2e` read `.env.local` and `.env.test.local` (both
+gitignored). Tests create their own `qa.run-<id>-*@example.com` accounts and
+delete them on exit through `scripts/test-cleanup.sql` (Supabase CLI, standing
+approval from the user). Never leave test data visible to real users; delete
+uploaded test files through the Storage API. Screenshots go to
+`$E2E_OUT` or `<tmp>/craft-trail-e2e/`, never into the repo.
 
 **oxfmt 0.2 bug:** it deletes the `;` between members of single-line type
 literals (`{ a: string; b: number }` becomes invalid). That caused the
@@ -125,6 +132,10 @@ scripts/
   except screens if a router lazy-loads them.
 - Data access goes through hooks in `src/hooks` using TanStack Query. Screens
   never call `supabase` directly.
+- Every screen that fetches data shows loading, empty and error states with
+  `StatusCard` (`src/components/StatusCard.tsx`, built on `.quiet-card`) and
+  `loadErrorDetail` for plain-language error text. No new styles.
+- Format with `src/lib/format.ts` (`peso`, `km`, `ratingText`).
 - Money is stored as integer pesos (`price` numeric) and formatted with
   `₱` + `toLocaleString()` in the UI.
 - Buyer routes live at `/...`, seller routes at `/seller/...`. The seller
