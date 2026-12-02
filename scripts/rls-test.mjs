@@ -317,6 +317,96 @@ await check("users cannot read another user's favorites, plan or reservations", 
 })
 
 // ===========================================================================
+group("Sign-up roles (database trigger)")
+// Fresh accounts each run: the trigger only fires on sign-up.
+const runId = Date.now()
+async function freshSignUp(label, data) {
+  const c = client()
+  const { data: res, error } = await c.auth.signUp({
+    email: `qa.${label}-${runId}@example.com`,
+    password: `${crypto.randomUUID()}Aa1!`,
+    options: { data },
+  })
+  assert(!error, `sign-up failed: ${error?.message}`)
+  assert(res.session, "no session returned (is email confirmation on?)")
+  session.set(c, { userId: res.user.id, token: res.session.access_token })
+  const me = rows(await c.from("profiles").select("role, is_admin, points_balance").eq("id", res.user.id).single())
+  return { c, me }
+}
+await check("sign-up asking for role \"admin\" (and is_admin) ends as a plain buyer", async () => {
+  const { me } = await freshSignUp("role-admin", { role: "admin", is_admin: true, display_name: "Role Test" })
+  assert(me.role === "buyer" && me.is_admin === false && me.points_balance === 0, JSON.stringify(me))
+  return JSON.stringify(me)
+})
+await check("sign-up with no role ends as buyer", async () => {
+  const { me } = await freshSignUp("role-none", { display_name: "No Role" })
+  assert(me.role === "buyer", JSON.stringify(me))
+  return `role=${me.role}`
+})
+await check("sign-up choosing \"seller\" becomes a seller (control)", async () => {
+  const { me } = await freshSignUp("role-seller", { role: "seller", display_name: "Seller Test" })
+  assert(me.role === "seller" && me.is_admin === false, JSON.stringify(me))
+  return `role=${me.role}, is_admin=${me.is_admin}`
+})
+await check("a buyer cannot become seller or admin after sign-up", async () => {
+  const { c } = await freshSignUp("role-escalate", { role: "buyer", display_name: "Escalate Test" })
+  mustError(await c.from("profiles").update({ role: "seller" }).eq("id", uid(c)))
+  mustError(await c.from("profiles").update({ is_admin: true }).eq("id", uid(c)))
+  // Editing auth metadata after sign-up must not change the profile either.
+  const upd = await c.auth.updateUser({ data: { role: "seller", is_admin: true } })
+  assert(!upd.error, upd.error?.message)
+  const me = rows(await c.from("profiles").select("role, is_admin").eq("id", uid(c)).single())
+  assert(me.role === "buyer" && me.is_admin === false, JSON.stringify(me))
+  return "profile update refused (42501); metadata change ignored → still buyer"
+})
+await check("a seller can create only one store", async () => {
+  let qaSeller = client()
+  let r = await qaSeller.auth.signInWithPassword({
+    email: process.env.TEST_QASELLER_EMAIL,
+    password: process.env.TEST_QASELLER_PASSWORD,
+  })
+  if (r.error) {
+    // Fresh environment: create the QA seller the same way the app does.
+    r = await qaSeller.auth.signUp({
+      email: process.env.TEST_QASELLER_EMAIL,
+      password: process.env.TEST_QASELLER_PASSWORD,
+      options: { data: { role: "seller", display_name: "QA Seller" } },
+    })
+    assert(!r.error && r.data.session, `QA seller sign-up failed: ${r.error?.message}`)
+  }
+  const me = r.data.user.id
+  const newStore = (name) => ({
+    owner_id: me, name, category: "Textiles", city: "Makati", province: "Metro Manila",
+    description: "Test store used by the automated RLS checks.",
+    location: "SRID=4326;POINT(121.0244 14.5547)",
+  })
+  let mine = rows(await qaSeller.from("stores").select("id").eq("owner_id", me))
+  if (mine.length === 0) {
+    const first = await qaSeller.from("stores").insert(newStore("QA Test Store"))
+    assert(!first.error, `first store refused: ${first.error?.message}`)
+    mine = rows(await qaSeller.from("stores").select("id").eq("owner_id", me))
+  }
+  const second = await qaSeller.from("stores").insert(newStore("Second Store"))
+  const how = mustError(second)
+  assert(second.error.code === "23505", `expected unique violation, got ${second.error.code}`)
+  const after = rows(await qaSeller.from("stores").select("id").eq("owner_id", me))
+  assert(after.length === 1, `seller owns ${after.length} stores`)
+  return `${how} → still 1 store`
+})
+await check("a new store starts Not submitted with a QR token", async () => {
+  const c = client()
+  const r = await c.auth.signInWithPassword({
+    email: process.env.TEST_QASELLER_EMAIL,
+    password: process.env.TEST_QASELLER_PASSWORD,
+  })
+  assert(!r.error, r.error?.message)
+  const store = rows(await c.from("stores").select("id, verification_status").eq("owner_id", r.data.user.id).single())
+  const tok = rows(await c.from("store_qr_tokens").select("token").eq("store_id", store.id))
+  assert(store.verification_status === "not_submitted" && tok.length === 1 && /^[0-9a-f]{64}$/.test(tok[0].token), JSON.stringify(store))
+  return "not_submitted, token present"
+})
+
+// ===========================================================================
 group("Storage: owner-only writes")
 const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
 await check("seller cannot upload into another store's folder", async () =>
