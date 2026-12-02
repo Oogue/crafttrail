@@ -12,8 +12,10 @@ turned into a working app in phases (see `PLAN.md`).
   in `src/index.css`. Theme tokens live in its `@theme` block.
 - lucide-react icons
 - react-router v8 (declarative `<BrowserRouter>`, imports from `react-router`)
-- Planned (added in later phases): Supabase (Postgres + PostGIS,
-  Auth, Storage, Realtime, Edge Functions), TanStack Query, MapLibre GL with
+- Supabase project **craft-trail**, ref `irxhhuhuxqgnmqknsyuv` (ap-southeast-1):
+  Postgres 17 + PostGIS, Auth, Storage, Realtime, Edge Functions.
+  `@supabase/supabase-js` v2. Generated types in `src/types/database.ts`.
+- Planned (added in later phases): TanStack Query, MapLibre GL with
   OpenStreetMap tiles, html5-qrcode, a QR generator, vite-plugin-pwa
 - Package manager: **npm** (`package-lock.json`). Do not add other lockfiles.
 
@@ -26,8 +28,16 @@ npm run typecheck  # tsc --noEmit
 npm run lint       # eslint
 npm run build      # typecheck + vite build -> dist/
 npm run preview    # serve dist/
-npm run format     # oxfmt
+npm run format     # oxfmt (hand-written sources only, see note below)
+npm run test:rls   # RLS / privilege proof against the live project
+npm run gen:types  # regenerate src/types/database.ts from the live schema
 ```
+
+`test:rls` reads `.env.local` and `.env.test.local` (both gitignored).
+
+**oxfmt 0.2 bug:** it deletes the `;` between members of single-line type
+literals (`{ a: string; b: number }` becomes invalid). That caused the
+original export's syntax error. Never run it on `src/types/database.ts`.
 
 Every phase ends with `typecheck` and `build` passing, plus a commit.
 
@@ -49,12 +59,36 @@ src/
   state/            temporary client state (AppStateProvider) that Phase 4
                     replaces with real queries
 supabase/
-  migrations/       SQL migrations; the ONLY way schema changes happen
-  functions/        Edge Functions (Deno), e.g. claim-stamp
-  seed.sql          demo data
+  config.toml       CLI config (project_id, function settings)
+  migrations/       SQL migrations, applied in order; the ONLY way schema
+                    changes happen (the last one seeds demo data)
+  functions/        Edge Functions (Deno): claim-stamp
+scripts/
+  rls-test.mjs      RLS proof (npm run test:rls)
 ```
 
-(`supabase/` arrives in Phase 2.)
+## Database conventions
+
+- New migration = new file `supabase/migrations/<UTC timestamp>_<name>.sql`,
+  applied to the `craft-trail` project, file name matching the recorded
+  version (`list_migrations`).
+- Every table: `enable row level security` in the same migration that
+  creates it. Supabase gives anon/authenticated ALL privileges on new public
+  tables by default, so each new table must `revoke all ... from anon,
+  authenticated` and grant back only the needed columns.
+- Server-owned columns (points_balance, is_admin, role, rating,
+  review_count, verification_status, rsvp_count) are never granted to
+  clients. They change only in triggers or functions.
+- Privileged logic lives in the `private` schema (not exposed over the API).
+  `public` RPCs are thin SECURITY INVOKER wrappers. All SECURITY DEFINER
+  functions use `set search_path = ''`.
+- Points change only via `claim_stamp_for_user` (service role, called by the
+  claim-stamp Edge Function) and `redeem_reward`. Both write the
+  `points_ledger`, and a trigger keeps `profiles.points_balance` in sync.
+- Approve a store's verification (operator, dashboard SQL editor):
+  `update public.stores set verification_status = 'verified' where id = '…' and verification_status = 'pending';`
+- After every schema change: run the security + performance advisors and
+  `npm run test:rls`.
 
 ## Conventions
 

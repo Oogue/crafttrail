@@ -7,11 +7,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "format": "oxfmt",
+    "format": "oxfmt src/App.tsx src/main.tsx src/components src/screens src/lib src/hooks src/state src/data src/types/index.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:rls": "node --env-file=.env.local --env-file=.env.test.local scripts/rls-test.mjs",
+    "gen:types": "supabase gen types typescript --project-id irxhhuhuxqgnmqknsyuv > src/types/database.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.63.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

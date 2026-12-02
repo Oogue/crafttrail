@@ -1,0 +1,397 @@
+// RLS / privilege proof for the craft-trail Supabase project.
+//
+// Signs in as real demo users through the PUBLIC API (publishable key, same
+// as the browser) and checks that forbidden actions fail and allowed ones
+// work. "Cannot" checks also re-read the data, because RLS usually hides
+// rows silently (0 rows affected) instead of raising an error.
+//
+// Run:  npm run test:rls
+// Needs .env.local (VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY) and
+// .env.test.local (TEST_*_EMAIL / TEST_*_PASSWORD). Both are gitignored.
+//
+// Side effects (intentional, on test accounts only): QA Buyer may receive one
+// passport stamp per run-day, and a temporary file is uploaded and removed.
+
+import { createClient } from "@supabase/supabase-js"
+
+const URL = process.env.VITE_SUPABASE_URL
+const KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
+if (!URL || !KEY) throw new Error("Missing VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY")
+
+const ID = {
+  habi: "b1000000-0000-4000-8000-000000000001",
+  likha: "b1000000-0000-4000-8000-000000000002",
+  tahanan: "b1000000-0000-4000-8000-000000000003",
+  amihan: "b1000000-0000-4000-8000-000000000004",
+  inabel: "c1000000-0000-4000-8000-000000000001",
+  burnay: "c1000000-0000-4000-8000-000000000002",
+  maraHabiChat: "f3000000-0000-4000-8000-000000000001",
+  mara: "a1000000-0000-4000-8000-000000000001",
+  reward500: "e1000000-0000-4000-8000-000000000001",
+}
+
+const client = () =>
+  createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+
+async function signIn(role) {
+  const c = client()
+  const { data, error } = await c.auth.signInWithPassword({
+    email: process.env[`TEST_${role}_EMAIL`],
+    password: process.env[`TEST_${role}_PASSWORD`],
+  })
+  if (error) throw new Error(`sign-in ${role} failed: ${error.message}`)
+  // Keep our own fields off the client object (it has its own internals).
+  session.set(c, { userId: data.user.id, token: data.session.access_token })
+  return c
+}
+const session = new WeakMap()
+const uid = (c) => session.get(c).userId
+const jwt = (c) => session.get(c).token
+
+// ---------------------------------------------------------------------------
+const results = []
+let section = ""
+const group = (name) => (section = name)
+async function check(name, fn) {
+  try {
+    const detail = await fn()
+    results.push({ section, name, ok: true, detail: detail ?? "" })
+  } catch (e) {
+    results.push({ section, name, ok: false, detail: e.message })
+  }
+}
+const assert = (cond, msg) => {
+  if (!cond) throw new Error(msg)
+}
+// Only errors that came back FROM THE SERVER count as a refusal: a Postgres
+// error code (e.g. 42501) or an HTTP status. A client-side exception is a
+// test bug, never a pass.
+const serverError = (error) => {
+  const code = error.code || error.statusCode || error.status
+  assert(code && !/TypeError|is not a function|fetch failed/i.test(error.message), `client-side error, not a server refusal: ${error.message}`)
+  return `refused: ${code} ${error.message}`
+}
+// A write must be refused: a server error, or 0 rows affected.
+const refused = ({ data, error }) => {
+  if (error) return serverError(error)
+  assert(Array.isArray(data) && data.length === 0, `write went through: ${JSON.stringify(data)}`)
+  return "0 rows affected"
+}
+const mustError = ({ error }, msg = "expected an error") => {
+  assert(error, msg)
+  return serverError(error)
+}
+// Reads that must succeed (possibly with 0 rows).
+const rows = ({ data, error }) => {
+  assert(!error, `read failed: ${error?.message}`)
+  return data
+}
+
+// ---------------------------------------------------------------------------
+const anon = client()
+const [mara, charo, bea, lorna, miguel, qa] = await Promise.all(
+  ["MARA", "CHARO", "BEA", "LORNA", "MIGUEL", "QA"].map(signIn),
+)
+const owners = { [ID.habi]: charo, [ID.likha]: bea, [ID.tahanan]: lorna, [ID.amihan]: miguel }
+
+const habiName = async () =>
+  (await anon.from("stores").select("name").eq("id", ID.habi).single()).data.name
+const inabelStock = async () =>
+  (await anon.from("products").select("stock").eq("id", ID.inabel).single()).data.stock
+
+// ===========================================================================
+group("Public reads")
+await check("anyone (signed out) can read stores, products, events, reviews", async () => {
+  const counts = {}
+  for (const t of ["stores", "products", "events", "reviews"]) {
+    const { data, error } = await anon.from(t).select("id")
+    assert(!error, `${t}: ${error?.message}`)
+    assert(data.length > 0, `${t}: no rows visible`)
+    counts[t] = data.length
+  }
+  return JSON.stringify(counts)
+})
+await check("signed-out users see no private tables", async () => {
+  const seen = []
+  for (const t of ["profiles", "stamps", "points_ledger", "messages", "conversations", "store_qr_tokens", "favorites", "reservations"]) {
+    const { data, error } = await anon.from(t).select("*")
+    if (!error && data.length) seen.push(t)
+  }
+  assert(seen.length === 0, `visible to anon: ${seen.join(", ")}`)
+  return "8 private tables: no rows / permission denied"
+})
+
+// ===========================================================================
+group("Buyer cannot edit stores")
+await check("buyer cannot update a store", async () => {
+  const before = await habiName()
+  const r = await mara.from("stores").update({ name: "Hacked" }).eq("id", ID.habi).select()
+  const how = refused(r)
+  assert((await habiName()) === before, "store name changed!")
+  return how
+})
+await check("buyer cannot create a store", async () =>
+  mustError(
+    await mara.from("stores").insert({
+      owner_id: uid(mara), name: "Fake", category: "Textiles",
+      location: "SRID=4326;POINT(121.02 14.55)",
+    }),
+  ))
+await check("buyer cannot add a product to a store", async () =>
+  mustError(
+    await mara.from("products").insert({ store_id: ID.habi, name: "Fake", price: 1, category: "Textiles" }),
+  ))
+await check("buyer cannot change a product's stock", async () => {
+  const before = await inabelStock()
+  const how = refused(await mara.from("products").update({ stock: 999 }).eq("id", ID.inabel).select())
+  assert((await inabelStock()) === before, "stock changed!")
+  return how
+})
+
+// ===========================================================================
+group("Seller cannot edit another seller's store or products")
+await check("seller (Likha) cannot update Habi at Kultura", async () => {
+  const before = await habiName()
+  const how = refused(await bea.from("stores").update({ name: "Taken over" }).eq("id", ID.habi).select())
+  assert((await habiName()) === before, "store name changed!")
+  return how
+})
+await check("seller (Likha) cannot change Habi's product stock", async () => {
+  const before = await inabelStock()
+  const how = refused(await bea.from("products").update({ stock: 0 }).eq("id", ID.inabel).select())
+  assert((await inabelStock()) === before, "stock changed!")
+  return how
+})
+await check("seller (Likha) cannot delete Habi's product", async () => {
+  const how = refused(await bea.from("products").delete().eq("id", ID.inabel).select())
+  const { data } = await anon.from("products").select("id").eq("id", ID.inabel)
+  assert(data.length === 1, "product was deleted!")
+  return how
+})
+await check("seller (Likha) cannot add a product to Habi", async () =>
+  mustError(
+    await bea.from("products").insert({ store_id: ID.habi, name: "Fake", price: 1, category: "Textiles" }),
+  ))
+await check("seller (Likha) cannot create or edit Habi's events", async () => {
+  const ins = await bea.from("events").insert({
+    store_id: ID.habi, title: "Fake", type: "Craft fair",
+    starts_at: new Date(Date.now() + 864e5).toISOString(), location: "x", capacity: 5,
+  })
+  mustError(ins)
+  return refused(
+    await bea.from("events").update({ title: "Fake" }).eq("id", "d1000000-0000-4000-8000-000000000001").select(),
+  )
+})
+await check("seller can update their OWN product stock (control)", async () => {
+  const before = await inabelStock()
+  const { data, error } = await charo.from("products").update({ stock: before + 1 }).eq("id", ID.inabel).select("stock")
+  assert(!error && data.length === 1 && data[0].stock === before + 1, `own update failed: ${error?.message}`)
+  await charo.from("products").update({ stock: before }).eq("id", ID.inabel)
+  assert((await inabelStock()) === before, "restore failed")
+  return `stock ${before} → ${before + 1} → ${before} (restored); buyers read the new value`
+})
+await check("seller cannot self-verify or set their own rating", async () => {
+  const a = mustError(await charo.from("stores").update({ verification_status: "verified" }).eq("id", ID.habi))
+  mustError(await charo.from("stores").update({ rating: 5 }).eq("id", ID.habi))
+  return a
+})
+
+// ===========================================================================
+group("Points cannot be changed from the client")
+const balance = async (c) =>
+  rows(await c.from("profiles").select("points_balance").eq("id", uid(c)).single()).points_balance
+for (const [who, c] of [["buyer", mara], ["seller", charo], ["QA buyer", qa]]) {
+  await check(`${who} cannot insert into points_ledger`, async () => {
+    const before = await balance(c)
+    const how = mustError(await c.from("points_ledger").insert({ user_id: uid(c), delta: 10000, reason: "adjustment" }))
+    assert((await balance(c)) === before, "balance changed!")
+    return how
+  })
+}
+await check("buyer cannot edit or delete ledger rows", async () => {
+  const before = await balance(mara)
+  const u = await mara.from("points_ledger").update({ delta: 99999 }).eq("user_id", uid(mara)).select()
+  const d = await mara.from("points_ledger").delete().eq("user_id", uid(mara)).select()
+  const a = u.error ? u.error.message : refused(u)
+  if (!d.error) refused(d)
+  assert((await balance(mara)) === before, "balance changed!")
+  return a
+})
+await check("buyer cannot set points_balance on their profile", async () => {
+  const before = await balance(mara)
+  const how = mustError(await mara.from("profiles").update({ points_balance: 999999 }).eq("id", uid(mara)))
+  assert((await balance(mara)) === before, "balance changed!")
+  return how
+})
+await check("buyer cannot make themselves admin or seller", async () => {
+  mustError(await mara.from("profiles").update({ is_admin: true }).eq("id", uid(mara)))
+  return mustError(await mara.from("profiles").update({ role: "seller" }).eq("id", uid(mara)))
+})
+await check("buyer cannot insert stamps or redemptions directly", async () => {
+  mustError(await mara.from("stamps").insert({ user_id: uid(mara), store_id: ID.amihan, points_awarded: 140 }))
+  return mustError(await mara.from("redemptions").insert({ user_id: uid(mara), reward_id: ID.reward500, cost_points: 1 }))
+})
+await check("buyer cannot call the stamp DB function directly (Edge Function only)", async () =>
+  mustError(await mara.rpc("claim_stamp_for_user", { p_user_id: uid(mara), p_token: "x".repeat(64) })))
+await check("redeem with too few points is rejected and changes nothing", async () => {
+  const before = await balance(qa)
+  const { data, error } = await qa.rpc("redeem_reward", { p_reward_id: ID.reward500 })
+  assert(!error, error?.message)
+  if (before < 500) {
+    assert(data.status === "insufficient_points", `got ${JSON.stringify(data)}`)
+    assert((await balance(qa)) === before, "balance changed!")
+    return `status=insufficient_points, balance stays ${before}`
+  }
+  return `QA has ${before} pts; skipped (would succeed)`
+})
+
+// ===========================================================================
+group("Messages are private to the two participants")
+const chatCount = async (c) =>
+  rows(await c.from("messages").select("id").eq("conversation_id", ID.maraHabiChat)).length
+await check("buyer and store owner can read their conversation (control)", async () => {
+  const m = await chatCount(mara)
+  const c = await chatCount(charo)
+  assert(m > 0 && m === c, `mara sees ${m}, charo sees ${c}`)
+  return `both see ${m} messages`
+})
+await check("another buyer cannot read someone else's messages", async () => {
+  const n = await chatCount(qa)
+  assert(n === 0, `QA buyer sees ${n} messages`)
+  const all = rows(await qa.from("messages").select("id"))
+  assert(all.length === 0, `QA buyer sees ${all.length} messages overall`)
+  return "0 rows"
+})
+await check("another seller cannot read someone else's messages", async () => {
+  const n = await chatCount(bea)
+  assert(n === 0, `Likha's seller sees ${n} Habi messages`)
+  return "0 rows"
+})
+await check("outsider cannot read the conversation itself", async () => {
+  const data = rows(await qa.from("conversations").select("id").eq("id", ID.maraHabiChat))
+  assert(data.length === 0, "conversation visible")
+  return "0 rows"
+})
+await check("outsider cannot post into someone else's conversation", async () =>
+  mustError(await qa.from("messages").insert({ conversation_id: ID.maraHabiChat, body: "hi" })))
+await check("participant cannot send as the other person", async () =>
+  mustError(
+    await mara.from("messages").insert({ conversation_id: ID.maraHabiChat, body: "spoof", sender_id: uid(charo) }),
+  ))
+
+// ===========================================================================
+group("Other private data")
+await check("users only see their own profile row", async () => {
+  const data = rows(await mara.from("profiles").select("id"))
+  assert(data.length === 1 && data[0].id === uid(mara), `sees ${data.length} profiles`)
+  return "1 row (own)"
+})
+await check("get_public_profiles returns names only, and only when signed in", async () => {
+  const { data, error } = await mara.rpc("get_public_profiles", { p_ids: [uid(charo)] })
+  assert(!error && data.length === 1 && !("points_balance" in data[0]), "unexpected shape")
+  mustError(await anon.rpc("get_public_profiles", { p_ids: [uid(charo)] }), "anon could call it")
+  return `→ ${JSON.stringify(Object.keys(data[0]))}; anon refused`
+})
+await check("buyers cannot read store QR tokens", async () => {
+  const data = rows(await mara.from("store_qr_tokens").select("*"))
+  assert(data.length === 0, `buyer sees ${data.length} tokens`)
+  return "0 rows"
+})
+await check("seller reads only their own store's QR token", async () => {
+  const data = rows(await charo.from("store_qr_tokens").select("store_id"))
+  assert(data.length === 1 && data[0].store_id === ID.habi, JSON.stringify(data))
+  return "1 row (Habi)"
+})
+await check("seller sees stamps at their store, not other stores' visitors", async () => {
+  const data = rows(await bea.from("stamps").select("store_id, user_id"))
+  const foreign = data.filter((s) => s.store_id !== ID.likha && s.user_id !== uid(bea))
+  assert(foreign.length === 0, `sees ${foreign.length} foreign stamps`)
+  return `${data.length} rows, all at Likha or Bea's own visits`
+})
+await check("users cannot read another user's favorites, plan or reservations", async () => {
+  for (const t of ["favorites", "itineraries", "itinerary_stops", "reservations", "event_rsvps"]) {
+    const data = rows(await qa.from(t).select("*"))
+    assert(data.length === 0, `${t}: QA sees ${data.length} rows`)
+  }
+  return "5 tables: 0 rows"
+})
+
+// ===========================================================================
+group("Storage: owner-only writes")
+const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
+await check("seller cannot upload into another store's folder", async () =>
+  mustError(
+    await bea.storage.from("store-media").upload(`${ID.habi}/rls-test-${Date.now()}.png`, png, { contentType: "image/png" }),
+  ))
+await check("buyer cannot upload store images", async () =>
+  mustError(
+    await mara.storage.from("store-media").upload(`${ID.habi}/rls-test-${Date.now()}.png`, png, { contentType: "image/png" }),
+  ))
+await check("seller can upload to (and delete from) their own folder (control)", async () => {
+  const path = `${ID.habi}/rls-test-${Date.now()}.png`
+  const up = await charo.storage.from("store-media").upload(path, png, { contentType: "image/png" })
+  assert(!up.error, up.error?.message)
+  const del = await charo.storage.from("store-media").remove([path])
+  assert(!del.error && del.data.length === 1, "cleanup failed")
+  return "uploaded + removed"
+})
+
+// ===========================================================================
+group("claim-stamp Edge Function")
+const fn = `${URL}/functions/v1/claim-stamp`
+const callFn = async (bearer, body) => {
+  const res = await fetch(fn, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: KEY, ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) },
+    body: JSON.stringify(body),
+  })
+  let json = {}
+  try { json = await res.json() } catch { /* non-JSON gateway error */ }
+  return { status: res.status, body: json }
+}
+await check("rejects requests without a user JWT", async () => {
+  const r = await callFn(null, { token: "0".repeat(64) })
+  assert(r.status === 401, `got ${r.status}`)
+  return "401"
+})
+await check("rejects an invalid QR token", async () => {
+  const r = await callFn(jwt(qa), { token: "0".repeat(64) })
+  assert(r.status === 404 && r.body.status === "invalid_token", `got ${r.status} ${JSON.stringify(r.body)}`)
+  return "404 invalid_token"
+})
+await check("stamps once, then refuses a second stamp the same day", async () => {
+  // Pick a store QA has not stamped today (tokens are readable by owners only).
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date())
+  const mine = rows(await qa.from("stamps").select("store_id, stamp_date"))
+  const stampedToday = new Set(mine.filter((s) => s.stamp_date === today).map((s) => s.store_id))
+  const storeId = [ID.habi, ID.likha, ID.tahanan, ID.amihan].find((s) => !stampedToday.has(s))
+  if (!storeId) return "QA already stamped all 4 stores today; per-day rule already proven"
+  const { data: tok } = await owners[storeId].from("store_qr_tokens").select("token").single()
+  const before = await balance(qa)
+  const first = await callFn(jwt(qa), { token: tok.token })
+  assert(first.status === 200 && first.body.status === "stamped", `first: ${first.status} ${JSON.stringify(first.body)}`)
+  assert((await balance(qa)) === before + 140, "balance not +140")
+  const second = await callFn(jwt(qa), { token: tok.token })
+  assert(second.status === 409 && second.body.status === "already_stamped_today", `second: ${second.status} ${JSON.stringify(second.body)}`)
+  assert((await balance(qa)) === before + 140, "second scan changed balance")
+  return `${first.body.store_name}: 200 stamped (+140, ${before}→${before + 140}), then 409 already_stamped_today`
+})
+await check("a seller cannot stamp their own store", async () => {
+  const { data: tok } = await charo.from("store_qr_tokens").select("token").single()
+  const r = await callFn(jwt(charo), { token: tok.token })
+  assert(r.status === 409 && r.body.status === "own_store", `got ${r.status} ${JSON.stringify(r.body)}`)
+  return "409 own_store"
+})
+
+// ===========================================================================
+let current = ""
+for (const r of results) {
+  if (r.section !== current) {
+    current = r.section
+    console.log(`\n${current}`)
+  }
+  console.log(`  ${r.ok ? "PASS" : "FAIL"}  ${r.name}${r.detail ? `  — ${r.detail}` : ""}`)
+}
+const failed = results.filter((r) => !r.ok).length
+console.log(`\n${results.length - failed}/${results.length} checks passed`)
+process.exit(failed ? 1 : 0)

@@ -8,8 +8,8 @@ persistence. The current design stays as it is. See `CLAUDE.md` for guardrails.
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Baseline: build fixes, CLAUDE.md, PLAN.md | done |
-| 1 | Split App.tsx into screens/components/types/data, add react-router | done, awaiting review |
-| 2 | Supabase schema + RLS, storage bucket, `claim-stamp` function, seed | |
+| 1 | Split App.tsx into screens/components/types/data, add react-router | done |
+| 2 | Supabase schema + RLS, storage bucket, `claim-stamp` function, seed | done, awaiting review |
 | 3 | Auth (email/password, Google if quick), role choice, seller onboarding | |
 | 4 | Replace mock data screen by screen (order below) | |
 | 5 | RLS test checklist, lint/advisors, PWA, README, deploy | |
@@ -183,15 +183,44 @@ verification, link to QR, switch to buyer, settings.
 **Login** (`/login`, Phase 3): email + password sign in / sign up, role choice
 at sign-up, Google OAuth if quick. Built from existing classes.
 
-## Database (Phase 2) summary
+## Database (Phase 2, built)
 
-profiles, stores (PostGIS `geography(Point)`), products, reviews, favorites,
-stamps, points_ledger, store_qr_tokens, rewards, redemptions, conversations,
-messages (Realtime), events, event_rsvps, itineraries, itinerary_stops,
-reservations. Storage bucket `store-media` with owner-only writes. Edge
-Function `claim-stamp`. Seed: 3 stores around Makati, the 4 products, 3
-events, 3 rewards, demo buyer Mara Santos and demo seller Charo Valdez (owner
-of Habi at Kultura).
+Project `craft-trail` (ref `irxhhuhuxqgnmqknsyuv`). 17 tables in `public`, all
+with RLS: profiles, stores (PostGIS `geography(Point)`), products, reviews,
+favorites, stamps, points_ledger, store_qr_tokens, rewards (nullable
+store_id), redemptions, conversations, messages (Realtime), events,
+event_rsvps, itineraries, itinerary_stops, reservations. Storage bucket
+`store-media` (public read by URL, owner-only writes under `<store_id>/`).
+Edge Function `claim-stamp` (verify_jwt on). RPCs: `redeem_reward`,
+`submit_store_verification`, `get_public_profiles`.
+
+Schema additions beyond the brief, needed by the existing UI:
+- `stores.specialty` (card label such as "Handwoven textiles"), with
+  `category` as the filter key; `stores.maker_story_title/maker_story` for
+  the passport "Meet the maker" card; `rating/review_count` on stores and
+  products (trigger-maintained); `events.rsvp_count` (spots left).
+- `profiles.is_admin` exists but is unused; verification is approved with
+  SQL (see CLAUDE.md).
+
+Seed: 4 stores (Habi at Kultura and Likha in Makati, Tahanan in Pasig, Amihan
+in Quezon City, all with real coordinates), the 4 prototype products, 3
+upcoming events, 3 platform rewards + 2 Habi rewards, reviews, a chat, a plan
+and points history so screens are not empty. Accounts: Mara Santos (buyer),
+Charo Valdez (seller, Habi), Bea Ramos / Lorna Cruz / Miguel Aquino (sellers
+of the other stores), QA Buyer (for tests). All `@example.com`; passwords only
+in the gitignored `.env.test.local`.
+
+**Images:** seed rows use the prototype's Unsplash URLs. Replace them with
+real photos once stores upload their own (Storage bucket `store-media`).
+
+**Known follow-ups**
+- Leaked-password protection (security advisor WARN) needs the Pro plan. On
+  Free, set a minimum password length and required characters in Auth
+  settings instead.
+- `private.approve_store_verification` is dead code (moved off the API
+  rather than dropped); drop it once a destructive change is approved.
+- oxfmt 0.2 breaks single-line type literals; upgrading to 0.81 would also
+  add semicolons repo-wide. Decide before Phase 4.
 
 ## Resolved questions (agreed 2026-12-02)
 
