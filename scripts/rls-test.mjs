@@ -9,10 +9,24 @@
 // Needs .env.local (VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY) and
 // .env.test.local (TEST_*_EMAIL / TEST_*_PASSWORD). Both are gitignored.
 //
-// Side effects (intentional, on test accounts only): QA Buyer may receive one
-// passport stamp per run-day, and a temporary file is uploaded and removed.
+// Test data: every account this script creates is qa.run-<runId>-*@example.com
+// and is deleted when the script exits (scripts/test-cleanup.sql), together
+// with everything it created (stamps, a test store, ...). The demo accounts
+// are only read, except one product stock change that is restored at once.
 
 import { createClient } from "@supabase/supabase-js"
+import { cleanupRun, runEmail, runId, runPassword, withNetworkRetry } from "./lib/testRun.mjs"
+
+// Always remove this run's accounts, even if a check throws.
+let cleaned = false
+const cleanup = () => {
+  if (cleaned) return
+  cleaned = true
+  const ok = cleanupRun()
+  console.log(ok ? `\ncleanup: run ${runId} test accounts and their data removed` : `\ncleanup FAILED for run ${runId}`)
+}
+process.on("exit", cleanup)
+process.on("SIGINT", () => process.exit(130))
 
 const URL = process.env.VITE_SUPABASE_URL
 const KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -35,10 +49,12 @@ const client = () =>
 
 async function signIn(role) {
   const c = client()
-  const { data, error } = await c.auth.signInWithPassword({
-    email: process.env[`TEST_${role}_EMAIL`],
-    password: process.env[`TEST_${role}_PASSWORD`],
-  })
+  const { data, error } = await withNetworkRetry(() =>
+    c.auth.signInWithPassword({
+      email: process.env[`TEST_${role}_EMAIL`],
+      password: process.env[`TEST_${role}_PASSWORD`],
+    }),
+  )
   if (error) throw new Error(`sign-in ${role} failed: ${error.message}`)
   // Keep our own fields off the client object (it has its own internals).
   session.set(c, { userId: data.user.id, token: data.session.access_token })
@@ -89,9 +105,24 @@ const rows = ({ data, error }) => {
 
 // ---------------------------------------------------------------------------
 const anon = client()
-const [mara, charo, bea, lorna, miguel, qa] = await Promise.all(
-  ["MARA", "CHARO", "BEA", "LORNA", "MIGUEL", "QA"].map(signIn),
+const [mara, charo, bea, lorna, miguel] = await Promise.all(
+  ["MARA", "CHARO", "BEA", "LORNA", "MIGUEL"].map(signIn),
 )
+
+/** Sign up a throwaway account for this run (removed on exit). */
+async function signUpRun(label, data = {}) {
+  const c = client()
+  const email = runEmail(label)
+  const password = runPassword()
+  const { data: res, error } = await withNetworkRetry(() =>
+    c.auth.signUp({ email, password, options: { data } }),
+  )
+  if (error || !res.session) throw new Error(`sign-up ${label} failed: ${error?.message ?? "no session"}`)
+  session.set(c, { userId: res.user.id, token: res.session.access_token })
+  return c
+}
+// A second buyer with no history: the "outsider" in privacy checks.
+const qa = await signUpRun("buyer", { display_name: "Run Buyer" })
 const owners = { [ID.habi]: charo, [ID.likha]: bea, [ID.tahanan]: lorna, [ID.amihan]: miguel }
 
 const habiName = async () =>
@@ -200,7 +231,7 @@ await check("seller cannot self-verify or set their own rating", async () => {
 group("Points cannot be changed from the client")
 const balance = async (c) =>
   rows(await c.from("profiles").select("points_balance").eq("id", uid(c)).single()).points_balance
-for (const [who, c] of [["buyer", mara], ["seller", charo], ["QA buyer", qa]]) {
+for (const [who, c] of [["buyer", mara], ["seller", charo], ["another buyer", qa]]) {
   await check(`${who} cannot insert into points_ledger`, async () => {
     const before = await balance(c)
     const how = mustError(await c.from("points_ledger").insert({ user_id: uid(c), delta: 10000, reason: "adjustment" }))
@@ -242,7 +273,7 @@ await check("redeem with too few points is rejected and changes nothing", async 
     assert((await balance(qa)) === before, "balance changed!")
     return `status=insufficient_points, balance stays ${before}`
   }
-  return `QA has ${before} pts; skipped (would succeed)`
+  return `run buyer has ${before} pts; skipped (would succeed)`
 })
 
 // ===========================================================================
@@ -319,18 +350,9 @@ await check("users cannot read another user's favorites, plan or reservations", 
 // ===========================================================================
 group("Sign-up roles (database trigger)")
 // Fresh accounts each run: the trigger only fires on sign-up.
-const runId = Date.now()
 async function freshSignUp(label, data) {
-  const c = client()
-  const { data: res, error } = await c.auth.signUp({
-    email: `qa.${label}-${runId}@example.com`,
-    password: `${crypto.randomUUID()}Aa1!`,
-    options: { data },
-  })
-  assert(!error, `sign-up failed: ${error?.message}`)
-  assert(res.session, "no session returned (is email confirmation on?)")
-  session.set(c, { userId: res.user.id, token: res.session.access_token })
-  const me = rows(await c.from("profiles").select("role, is_admin, points_balance").eq("id", res.user.id).single())
+  const c = await signUpRun(label, data)
+  const me = rows(await c.from("profiles").select("role, is_admin, points_balance").eq("id", uid(c)).single())
   return { c, me }
 }
 await check("sign-up asking for role \"admin\" (and is_admin) ends as a plain buyer", async () => {
@@ -359,49 +381,27 @@ await check("a buyer cannot become seller or admin after sign-up", async () => {
   assert(me.role === "buyer" && me.is_admin === false, JSON.stringify(me))
   return "profile update refused (42501); metadata change ignored → still buyer"
 })
+let runSeller
 await check("a seller can create only one store", async () => {
-  let qaSeller = client()
-  let r = await qaSeller.auth.signInWithPassword({
-    email: process.env.TEST_QASELLER_EMAIL,
-    password: process.env.TEST_QASELLER_PASSWORD,
-  })
-  if (r.error) {
-    // Fresh environment: create the QA seller the same way the app does.
-    r = await qaSeller.auth.signUp({
-      email: process.env.TEST_QASELLER_EMAIL,
-      password: process.env.TEST_QASELLER_PASSWORD,
-      options: { data: { role: "seller", display_name: "QA Seller" } },
-    })
-    assert(!r.error && r.data.session, `QA seller sign-up failed: ${r.error?.message}`)
-  }
-  const me = r.data.user.id
+  runSeller = await signUpRun("seller", { role: "seller", display_name: "Run Seller" })
+  const me = uid(runSeller)
   const newStore = (name) => ({
     owner_id: me, name, category: "Textiles", city: "Makati", province: "Metro Manila",
-    description: "Test store used by the automated RLS checks.",
+    description: "Temporary store created by the automated RLS checks.",
     location: "SRID=4326;POINT(121.0244 14.5547)",
   })
-  let mine = rows(await qaSeller.from("stores").select("id").eq("owner_id", me))
-  if (mine.length === 0) {
-    const first = await qaSeller.from("stores").insert(newStore("QA Test Store"))
-    assert(!first.error, `first store refused: ${first.error?.message}`)
-    mine = rows(await qaSeller.from("stores").select("id").eq("owner_id", me))
-  }
-  const second = await qaSeller.from("stores").insert(newStore("Second Store"))
+  const first = await runSeller.from("stores").insert(newStore("Run Test Store"))
+  assert(!first.error, `first store refused: ${first.error?.message}`)
+  const second = await runSeller.from("stores").insert(newStore("Second Store"))
   const how = mustError(second)
   assert(second.error.code === "23505", `expected unique violation, got ${second.error.code}`)
-  const after = rows(await qaSeller.from("stores").select("id").eq("owner_id", me))
+  const after = rows(await runSeller.from("stores").select("id").eq("owner_id", me))
   assert(after.length === 1, `seller owns ${after.length} stores`)
-  return `${how} → still 1 store`
+  return `first store created; second ${how} → still 1 store`
 })
 await check("a new store starts Not submitted with a QR token", async () => {
-  const c = client()
-  const r = await c.auth.signInWithPassword({
-    email: process.env.TEST_QASELLER_EMAIL,
-    password: process.env.TEST_QASELLER_PASSWORD,
-  })
-  assert(!r.error, r.error?.message)
-  const store = rows(await c.from("stores").select("id, verification_status").eq("owner_id", r.data.user.id).single())
-  const tok = rows(await c.from("store_qr_tokens").select("token").eq("store_id", store.id))
+  const store = rows(await runSeller.from("stores").select("id, verification_status").eq("owner_id", uid(runSeller)).single())
+  const tok = rows(await runSeller.from("store_qr_tokens").select("token").eq("store_id", store.id))
   assert(store.verification_status === "not_submitted" && tok.length === 1 && /^[0-9a-f]{64}$/.test(tok[0].token), JSON.stringify(store))
   return "not_submitted, token present"
 })
@@ -450,12 +450,12 @@ await check("rejects an invalid QR token", async () => {
   return "404 invalid_token"
 })
 await check("stamps once, then refuses a second stamp the same day", async () => {
-  // Pick a store QA has not stamped today (tokens are readable by owners only).
+  // The run buyer is new, so no store is stamped yet (tokens: owners only).
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(new Date())
   const mine = rows(await qa.from("stamps").select("store_id, stamp_date"))
   const stampedToday = new Set(mine.filter((s) => s.stamp_date === today).map((s) => s.store_id))
   const storeId = [ID.habi, ID.likha, ID.tahanan, ID.amihan].find((s) => !stampedToday.has(s))
-  if (!storeId) return "QA already stamped all 4 stores today; per-day rule already proven"
+  assert(storeId, "run buyer already stamped every store")
   const { data: tok } = await owners[storeId].from("store_qr_tokens").select("token").single()
   const before = await balance(qa)
   const first = await callFn(jwt(qa), { token: tok.token })
