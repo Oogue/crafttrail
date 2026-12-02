@@ -41,6 +41,7 @@ const items: {
     isActive: (p) =>
       [
         paths.profile,
+        paths.settings,
         paths.forYou,
         paths.messages,
         paths.reviews,

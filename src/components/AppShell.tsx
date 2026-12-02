@@ -3,7 +3,7 @@ import { Outlet, useLocation } from "react-router"
 import { Check } from "lucide-react"
 import { BottomNav } from "@/components/BottomNav"
 import { SellerBottomNav } from "@/components/SellerBottomNav"
-import { isSellerPath } from "@/lib/paths"
+import { isBarePath, isSellerPath } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
 
 /** Desktop stage + phone frame. Seller routes get the seller nav. */
@@ -32,7 +32,13 @@ export function AppShell() {
       </div>
       <div className="phone-shell">
         <Outlet />
-        {isSellerPath(location.pathname) ? <SellerBottomNav /> : <BottomNav />}
+        {isBarePath(location.pathname) ? null : isSellerPath(
+            location.pathname,
+          ) ? (
+          <SellerBottomNav />
+        ) : (
+          <BottomNav />
+        )}
         {toastMessage && (
           <div className="toast">
             <Check size={17} />

@@ -43,7 +43,10 @@ const items: {
     label: "Profile",
     to: paths.seller.profile,
     icon: UserRound,
-    isActive: (p) => p === paths.seller.profile || p === paths.seller.qr,
+    isActive: (p) =>
+      p === paths.seller.profile ||
+      p === paths.seller.qr ||
+      p === paths.seller.settings,
   },
 ]
 
