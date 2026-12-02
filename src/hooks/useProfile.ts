@@ -1,0 +1,53 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useAuth } from "@/auth/authContext"
+import { supabase } from "@/lib/supabase"
+
+export const profileKey = (userId: string | undefined) => ["profile", userId]
+
+/** The signed-in user's own profile row (RLS: you can only read your own). */
+export function useProfile() {
+  const { user } = useAuth()
+  return useQuery({
+    queryKey: profileKey(user?.id),
+    enabled: Boolean(user),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, display_name, role, points_balance, interests, avatar_url")
+        .eq("id", user!.id)
+        .single()
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useUpdateDisplayName() {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (displayName: string) => {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ display_name: displayName })
+        .eq("id", user!.id)
+      if (error) throw error
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: profileKey(user?.id) }),
+  })
+}
+
+/** "Mara Santos" -> "Mara"; falls back to an empty string. */
+export const firstName = (name: string | undefined) =>
+  (name ?? "").trim().split(/\s+/)[0] ?? ""
+
+/** "Charo Valdez" -> "CV", "Mara" -> "M". */
+export const initials = (name: string | undefined) =>
+  (name ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("")

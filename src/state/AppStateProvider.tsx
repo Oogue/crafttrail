@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useCallback, useState, type ReactNode } from "react"
 import { initialEvents, products as initialProducts } from "@/data/mock"
 import type { EventData, ProductData, VerificationStatus } from "@/types"
 import { AppStateContext } from "@/state/appState"
@@ -13,10 +13,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     useState<VerificationStatus>("Not submitted")
   const [toastMessage, setToastMessage] = useState("")
 
-  const toast = (message: string) => {
+  const toast = useCallback((message: string) => {
     setToastMessage(message)
     window.setTimeout(() => setToastMessage(""), 2600)
-  }
+  }, [])
   const claimStamp = () => {
     setPoints(points + 140)
     setStamps(stamps + 1)

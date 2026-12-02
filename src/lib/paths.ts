@@ -15,6 +15,8 @@ export const paths = {
   events: "/events",
   suggestions: "/suggestions",
   profile: "/profile",
+  settings: "/settings",
+  login: "/login",
   seller: {
     dashboard: "/seller",
     products: "/seller/products",
@@ -24,8 +26,14 @@ export const paths = {
       `/seller/messages/${conversationId}`,
     profile: "/seller/profile",
     qr: "/seller/qr",
+    settings: "/seller/settings",
+    onboarding: "/seller/onboarding",
   },
 } as const
+
+/** Screens shown without a bottom nav (full-height). */
+export const isBarePath = (pathname: string) =>
+  pathname === paths.login || pathname === paths.seller.onboarding
 
 export const isSellerPath = (pathname: string) =>
   pathname === "/seller" || pathname.startsWith("/seller/")
@@ -33,3 +41,16 @@ export const isSellerPath = (pathname: string) =>
 /** True when `pathname` is `base` or nested under it. */
 export const isWithin = (pathname: string, base: string) =>
   pathname === base || pathname.startsWith(`${base}/`)
+
+/** Where a user lands after signing in. */
+export const homeFor = (role: string | undefined) =>
+  role === "seller" ? paths.seller.dashboard : paths.map
+
+/**
+ * After sign-in: go back to the page the user was sent away from, unless
+ * that was just the default landing page, in which case use their role's home.
+ */
+export const afterSignIn = (
+  from: string | undefined,
+  role: string | undefined,
+) => (from && from !== paths.map ? from : homeFor(role))
