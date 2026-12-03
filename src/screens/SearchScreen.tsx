@@ -31,7 +31,9 @@ export function SearchScreen() {
   const [query, setQuery] = useState(params.get("q") ?? "")
   const [category, setCategory] = useState(params.get("category") ?? "All")
   const [distance, setDistance] = useState(8)
-  const [maxPrice, setMaxPrice] = useState(2500)
+  // null = no price filter (slider at the far right shows "Any price"), so
+  // stores that have not listed products yet still appear.
+  const [maxPrice, setMaxPrice] = useState<number | null>(null)
   const [verifiedOnly, setVerifiedOnly] = useState(true)
   const search = useDebounced(query)
 
@@ -88,15 +90,18 @@ export function SearchScreen() {
         <div className="filter-card">
           <div>
             <span>Price range</span>
-            <strong>Up to {peso(maxPrice)}</strong>
+            <strong>{maxPrice == null ? "Any price" : `Up to ${peso(maxPrice)}`}</strong>
           </div>
           <input
             type="range"
             min={PRICE_MIN}
             max={PRICE_MAX}
             step={50}
-            value={maxPrice}
-            onChange={(e) => setMaxPrice(Number(e.target.value))}
+            value={maxPrice ?? PRICE_MAX}
+            onChange={(e) => {
+              const value = Number(e.target.value)
+              setMaxPrice(value >= PRICE_MAX ? null : value)
+            }}
             aria-label="Maximum price"
           />
           <div>

@@ -82,7 +82,8 @@ export function NotificationsScreen() {
     })
   }
   const soon = (events.data ?? []).filter(
-    (e) => new Date(e.starts_at).getTime() - openedAt < WEEK_MS,
+    (e) =>
+      !e.cancelled_at && new Date(e.starts_at).getTime() - openedAt < WEEK_MS,
   )
   for (const event of soon) {
     const left = Math.max(0, event.capacity - event.rsvp_count)
