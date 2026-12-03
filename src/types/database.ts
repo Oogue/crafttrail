@@ -457,8 +457,10 @@ export type Database = {
           id: string
           interests: string[]
           is_admin: boolean
+          location_alerts: boolean
           points_balance: number
           role: Database["public"]["Enums"]["user_role"]
+          shopping_style: string
           updated_at: string
         }
         ComputedFields: never
@@ -469,8 +471,10 @@ export type Database = {
           id: string
           interests?: string[]
           is_admin?: boolean
+          location_alerts?: boolean
           points_balance?: number
           role?: Database["public"]["Enums"]["user_role"]
+          shopping_style?: string
           updated_at?: string
         }
         Update: {
@@ -480,8 +484,10 @@ export type Database = {
           id?: string
           interests?: string[]
           is_admin?: boolean
+          location_alerts?: boolean
           points_balance?: number
           role?: Database["public"]["Enums"]["user_role"]
+          shopping_style?: string
           updated_at?: string
         }
         Relationships: []
@@ -635,7 +641,7 @@ export type Database = {
           id: string
           is_active: boolean
           note: string
-          single_use: boolean
+          repeatable: boolean
           store_id: string | null
           title: string
         }
@@ -646,7 +652,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           note?: string
-          single_use?: boolean
+          repeatable?: boolean
           store_id?: string | null
           title: string
         }
@@ -656,7 +662,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           note?: string
-          single_use?: boolean
+          repeatable?: boolean
           store_id?: string | null
           title?: string
         }
@@ -832,6 +838,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cancel_rsvp: { Args: { p_event_id: string }; Returns: Json }
       claim_stamp_for_user: {
         Args: { p_token: string; p_user_id: string }
         Returns: Json
@@ -842,6 +849,26 @@ export type Database = {
           avatar_url: string
           display_name: string
           id: string
+        }[]
+      }
+      mark_conversation_read: {
+        Args: { p_conversation_id: string }
+        Returns: number
+      }
+      my_conversations: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          buyer_id: string
+          buyer_name: string
+          i_am_seller: boolean
+          id: string
+          last_message: string
+          last_message_at: string
+          last_sender_id: string
+          store_id: string
+          store_image: string
+          store_name: string
+          unread: number
         }[]
       }
       passport_summary: {
@@ -856,6 +883,7 @@ export type Database = {
         }[]
       }
       redeem_reward: { Args: { p_reward_id: string }; Returns: Json }
+      rsvp_event: { Args: { p_event_id: string }; Returns: Json }
       search_stores: {
         Args: {
           p_category?: string
@@ -885,6 +913,7 @@ export type Database = {
           verification_status: Database["public"]["Enums"]["verification_status"]
         }[]
       }
+      start_conversation: { Args: { p_store_id: string }; Returns: string }
       submit_store_verification: {
         Args: { p_made_in: string; p_maker_name: string; p_photo_url: string }
         Returns: Database["public"]["Enums"]["verification_status"]

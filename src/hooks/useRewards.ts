@@ -10,7 +10,7 @@ export function useRewards() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("rewards")
-        .select("id, title, note, cost_points, single_use, store_id")
+        .select("id, title, note, cost_points, repeatable, store_id")
         .eq("is_active", true)
         .order("cost_points")
       if (error) throw error
@@ -19,7 +19,7 @@ export function useRewards() {
   })
 }
 
-/** Reward ids the signed-in user has already redeemed. */
+/** How many times the signed-in user redeemed each reward (by id). */
 export function useMyRedemptions() {
   const { user } = useAuth()
   return useQuery({
@@ -31,7 +31,10 @@ export function useMyRedemptions() {
         .select("reward_id")
         .eq("user_id", user!.id)
       if (error) throw error
-      return new Set(data.map((row) => row.reward_id))
+      const counts = new Map<string, number>()
+      for (const row of data)
+        counts.set(row.reward_id, (counts.get(row.reward_id) ?? 0) + 1)
+      return counts
     },
   })
 }

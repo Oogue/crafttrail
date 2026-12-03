@@ -28,10 +28,11 @@ export function RewardsScreen() {
   const redeem = useRedeemReward()
 
   const points = summary.data?.points_balance ?? 0
-  const claimed = redemptions.data ?? new Set<string>()
+  const redeemedCount = (id: string) => redemptions.data?.get(id) ?? 0
   // Progress toward the cheapest reward the user can't afford yet.
   const next = rewards.data?.find(
-    (r) => r.cost_points > points && !(r.single_use && claimed.has(r.id)),
+    (r) =>
+      r.cost_points > points && (r.repeatable || redeemedCount(r.id) === 0),
   )
   const newStores = summary.data?.new_stores_this_month ?? 0
 
@@ -106,7 +107,8 @@ export function RewardsScreen() {
         ) : (
           <div className="perk-list">
             {rewards.data.map((reward) => {
-              const isClaimed = reward.single_use && claimed.has(reward.id)
+              const times = redeemedCount(reward.id)
+              const isClaimed = !reward.repeatable && times > 0
               const short = reward.cost_points - points
               const busy = redeem.isPending && redeem.variables === reward.id
               return (
@@ -120,6 +122,11 @@ export function RewardsScreen() {
                     <h3>{reward.title}</h3>
                     <p>
                       {reward.note}
+                      {reward.repeatable &&
+                        times > 0 &&
+                        ` · Redeemed ${times} ${
+                          times === 1 ? "time" : "times"
+                        }`}
                       {!isClaimed &&
                         short > 0 &&
                         ` · ${short} more points needed`}
@@ -130,7 +137,13 @@ export function RewardsScreen() {
                     disabled={isClaimed || short > 0 || redeem.isPending}
                     onClick={() => onRedeem(reward.id, reward.title)}
                   >
-                    {isClaimed ? "Claimed" : busy ? "Redeeming…" : "Redeem"}
+                    {isClaimed
+                      ? "Claimed"
+                      : busy
+                        ? "Redeeming…"
+                        : times > 0
+                          ? "Redeem again"
+                          : "Redeem"}
                   </Button>
                 </article>
               )
