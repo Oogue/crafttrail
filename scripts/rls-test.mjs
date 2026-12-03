@@ -554,6 +554,131 @@ await check("a single-use reward cannot be redeemed twice", async () => {
   return `status=already_redeemed, balance stays ${before}`
 })
 
+// ===========================================================================
+group("Conversations: only the buyer and the store")
+let qaChat
+await check("a buyer can open a conversation with a store (control)", async () => {
+  const { data, error } = await qa.rpc("start_conversation", { p_store_id: ID.habi })
+  assert(!error && data, error?.message)
+  qaChat = data
+  const again = await qa.rpc("start_conversation", { p_store_id: ID.habi })
+  assert(again.data === qaChat, "a second conversation was created")
+  const sent = await qa.from("messages").insert({ conversation_id: qaChat, body: "Hello! Is the runner available?" })
+  assert(!sent.error, sent.error?.message)
+  return "one conversation per buyer and store; message sent"
+})
+await check("the store owner sees it; another seller and another buyer do not", async () => {
+  const owner = rows(await charo.from("messages").select("id").eq("conversation_id", qaChat))
+  const otherSeller = rows(await bea.from("messages").select("id").eq("conversation_id", qaChat))
+  const otherBuyer = rows(await mara.from("messages").select("id").eq("conversation_id", qaChat))
+  assert(owner.length === 1 && otherSeller.length === 0 && otherBuyer.length === 0, `${owner.length}/${otherSeller.length}/${otherBuyer.length}`)
+  return "owner 1 message, strangers 0"
+})
+await check("a stranger cannot post into the conversation", async () =>
+  mustError(await mara.from("messages").insert({ conversation_id: qaChat, body: "I am not part of this." })))
+await check("a seller cannot open a conversation with their own store", async () =>
+  mustError(await charo.rpc("start_conversation", { p_store_id: ID.habi })))
+await check("messages are limited to 1000 characters", async () => {
+  const r = await qa.from("messages").insert({ conversation_id: qaChat, body: "x".repeat(1001) })
+  const how = mustError(r)
+  assert(r.error.code === "23514", `got ${r.error.code}`)
+  return how
+})
+await check("messages cannot be edited or deleted", async () => {
+  mustError(await qa.from("messages").update({ body: "changed" }).eq("conversation_id", qaChat))
+  return mustError(await qa.from("messages").delete().eq("conversation_id", qaChat))
+})
+await check("only the recipient's view clears unread (mark read)", async () => {
+  const mineMarked = rows(await qa.rpc("mark_conversation_read", { p_conversation_id: qaChat }))
+  const ownerMarked = rows(await charo.rpc("mark_conversation_read", { p_conversation_id: qaChat }))
+  const strangerMarked = rows(await mara.rpc("mark_conversation_read", { p_conversation_id: qaChat }))
+  assert(mineMarked === 0 && ownerMarked === 1 && strangerMarked === 0, `${mineMarked}/${ownerMarked}/${strangerMarked}`)
+  return "sender 0, recipient 1, stranger 0"
+})
+
+// ===========================================================================
+group("Events: RSVP only through the capacity-checked function")
+await check("direct RSVP inserts are refused", async () =>
+  mustError(await qa.from("event_rsvps").insert({ event_id: "d1000000-0000-4000-8000-000000000001" })))
+let oneSeat
+await check("two people taking the last spot at once: exactly one gets it", async () => {
+  const store = rows(await runSeller.from("stores").select("id").eq("owner_id", uid(runSeller)).single())
+  const ev = await runSeller.from("events").insert({
+    store_id: store.id, title: "One-seat test", type: "Hands-on workshop",
+    starts_at: new Date(Date.now() + 3 * 864e5).toISOString(), location: "Test", capacity: 1,
+  }).select("id").single()
+  assert(!ev.error, ev.error?.message)
+  oneSeat = ev.data.id
+  const [a, b] = await Promise.all([signUpRun("rsvp-a"), signUpRun("rsvp-b")])
+  const results = await Promise.all([a, b].map((c) => c.rpc("rsvp_event", { p_event_id: oneSeat })))
+  const statuses = results.map((r) => r.data?.status ?? r.error?.message).sort()
+  const count = rows(await anon.from("events").select("rsvp_count").eq("id", oneSeat).single()).rsvp_count
+  assert(JSON.stringify(statuses) === JSON.stringify(["full", "going"]) && count === 1, `${statuses} count=${count}`)
+  // Cancel frees the seat for the other person.
+  const winner = results[0].data?.status === "going" ? a : b
+  const loser = winner === a ? b : a
+  const cancel = rows(await winner.rpc("cancel_rsvp", { p_event_id: oneSeat }))
+  const retry = rows(await loser.rpc("rsvp_event", { p_event_id: oneSeat }))
+  assert(cancel.status === "cancelled" && retry.status === "going", `${cancel.status}/${retry.status}`)
+  return `concurrent: ${statuses.join(" + ")}, rsvp_count=1; after cancel the other gets the seat`
+})
+
+// ===========================================================================
+group("Itineraries: private to their owner")
+await check("cannot add a stop to someone else's plan", async () => {
+  const maraTrail = "f4000000-0000-4000-8000-000000000001"
+  return mustError(await qa.from("itinerary_stops").insert({ itinerary_id: maraTrail, store_id: ID.tahanan, position: 9 }))
+})
+await check("cannot change or remove someone else's stops", async () => {
+  const maraStops = rows(await mara.from("itinerary_stops").select("id, position").order("position"))
+  const how = refused(await qa.from("itinerary_stops").update({ position: 7 }).eq("id", maraStops[0].id).select())
+  refused(await qa.from("itinerary_stops").delete().eq("id", maraStops[0].id).select())
+  const after = rows(await mara.from("itinerary_stops").select("id, position").order("position"))
+  assert(JSON.stringify(after) === JSON.stringify(maraStops), "Mara's stops changed!")
+  return how
+})
+
+// ===========================================================================
+group("Reservations")
+await check("a reservation cannot exceed the current stock", async () => {
+  const stock = rows(await anon.from("products").select("stock").eq("id", ID.inabel).single()).stock
+  const r = await qa.from("reservations").insert({ product_id: ID.inabel, quantity: stock + 1 })
+  const how = mustError(r)
+  const ok = await qa.from("reservations").insert({ product_id: ID.inabel, quantity: stock })
+  assert(!ok.error, `reserving the full stock failed: ${ok.error?.message}`)
+  const after = rows(await anon.from("products").select("stock").eq("id", ID.inabel).single()).stock
+  assert(after === stock, "stock changed!")
+  return `${how}; reserving ${stock} works and stock stays ${after}`
+})
+
+// ===========================================================================
+group("Rewards: repeatable vs single-use")
+await check("a repeatable reward can be redeemed again; a single-use one cannot", async () => {
+  const store = rows(await runSeller.from("stores").select("id").eq("owner_id", uid(runSeller)).single())
+  const made = await runSeller.from("rewards").insert([
+    { store_id: store.id, title: "Run repeatable", cost_points: 50, repeatable: true },
+    { store_id: store.id, title: "Run single", cost_points: 10, repeatable: false },
+  ]).select("id, title")
+  assert(!made.error, made.error?.message)
+  const rep = made.data.find((r) => r.title === "Run repeatable").id
+  const one = made.data.find((r) => r.title === "Run single").id
+  const before = await balance(qa)
+  const r1 = rows(await qa.rpc("redeem_reward", { p_reward_id: rep }))
+  const r2 = rows(await qa.rpc("redeem_reward", { p_reward_id: rep }))
+  const s1 = rows(await qa.rpc("redeem_reward", { p_reward_id: one }))
+  const s2 = rows(await qa.rpc("redeem_reward", { p_reward_id: one }))
+  const after = await balance(qa)
+  assert(r1.status === "redeemed" && r2.status === "redeemed" && s1.status === "redeemed" && s2.status === "already_redeemed", `${r1.status}/${r2.status}/${s1.status}/${s2.status}`)
+  assert(after === before - 110, `balance ${before} → ${after}`)
+  return `repeatable: redeemed twice; single-use: second refused; balance ${before} → ${after}`
+})
+await check("₱100 off any craft is repeatable, the workshop seat and gift wrap are not", async () => {
+  const list = rows(await qa.from("rewards").select("title, repeatable").is("store_id", null))
+  const flag = Object.fromEntries(list.map((r) => [r.title, r.repeatable]))
+  assert(flag["₱100 off any craft"] === true && flag["Free workshop seat"] === false && flag["Artisan gift wrap"] === false, JSON.stringify(flag))
+  return JSON.stringify(flag)
+})
+
 let current = ""
 for (const r of results) {
   if (r.section !== current) {

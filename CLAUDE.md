@@ -48,7 +48,8 @@ never deploy that folder.
 literals (`{ a: string; b: number }` becomes invalid). That caused the
 original export's syntax error. Never run it on `src/types/database.ts`, and
 write object types on multiple lines (one member per line), never
-`{ a: string; b: number }` on one line. Typecheck catches it if it slips.
+`{ a: string; b: number }` on one line. It also drops needed parentheses in
+`(A & B)[]`; use a named type alias instead. Typecheck catches both.
 
 Every phase ends with `typecheck` and `build` passing, plus a commit.
 

@@ -11,7 +11,7 @@ persistence. The current design stays as it is. See `CLAUDE.md` for guardrails.
 | 1 | Split App.tsx into screens/components/types/data, add react-router | done |
 | 2 | Supabase schema + RLS, storage bucket, `claim-stamp` function, seed | done |
 | 3 | Auth (email/password), role choice, seller onboarding, settings | done |
-| 4 | Replace mock data screen by screen: 4A discovery done; 4B reviews/passport/rewards done (awaiting review); 4C social/planning; 4D seller | in progress |
+| 4 | Replace mock data screen by screen: 4A discovery done; 4B reviews/passport/rewards done; 4C social/planning done (awaiting review); 4D seller | in progress |
 | 5 | RLS test checklist, lint/advisors, PWA, README, deploy | |
 
 ## Decisions (agreed 2026-12-01)
@@ -264,7 +264,39 @@ real photos once stores upload their own (Storage bucket `store-media`).
   more" card counts new stores stamped this month and no longer promises a
   300-point bonus (no such bonus exists).
 
+**Batch 4C decisions**
+- Rewards have one `repeatable` flag (replaced `single_use`). "₱100 off any
+  craft" is repeatable (limited by points; shows "Redeem again" and how many
+  times); the others are single-use.
+- Messages: one conversation per buyer and store, opened from "Ask the
+  maker"; Realtime delivery; unread counts clear when read; 1000-character
+  limit; no editing or deleting. The chat subtitle no longer promises a reply
+  time ("Usually replies within 1 hour" was not measured).
+- Events: Manila time from UTC; past events hidden; Workshops = "Hands-on
+  workshop", Fairs = "Craft fair". RSVP/cancel only through rsvp_event /
+  cancel_rsvp, which lock the event row (two people cannot both take the last
+  spot); spots left update live.
+- Itinerary: saved date (default next Saturday) and start time; stop times =
+  start + 60 min per visit + travel estimated from straight-line distance
+  (5 min + 4 min/km). The route pill shows the distance between stops (no
+  travel-time display, out of scope). "Estimated local spend" = sum of each
+  stop's average product price.
+- For You: match % = share of the user's picks covered by the store's tags;
+  ties broken by shopping style (story-first prefers verified stores,
+  design-first prefers higher rating), then distance. Picks and style are
+  saved on the profile.
+- Notifications: events in the next 7 days, verified stores within 2 km
+  (only while "Location alerts" is on; saved on the profile), and a reward
+  the user can now afford. No push notifications.
+- Share: Web Share API, else copy link. Explore banner opens Search with
+  Textiles selected.
+
+**Under review by the team**
+- Reserve: saves a reservation (quantity cannot exceed current stock) and
+  does not change stock. Pickup, expiry and stock holds are not designed yet.
+
 **Next iteration (not in this build)**
+- Message attachments: the chat "+" button is hidden until attachments exist.
 - A way for sellers to verify/honour a buyer's redemption at the counter
   (e.g. show a redemption code the seller marks as used).
 
