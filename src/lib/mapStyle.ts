@@ -1,10 +1,11 @@
 import type { StyleSpecification } from "maplibre-gl"
 
 /**
- * OpenStreetMap raster tiles. Fine for development; replace with a tile
- * provider (e.g. MapTiler free tier) before public launch (see PLAN.md).
+ * Default map: OpenStreetMap's public raster tiles, with attribution. Fine
+ * for development and light use; OSM's tile policy asks heavy users to move
+ * to a tile provider.
  */
-export const OSM_STYLE: StyleSpecification = {
+const OSM_RASTER: StyleSpecification = {
   version: 8,
   sources: {
     osm: {
@@ -18,3 +19,11 @@ export const OSM_STYLE: StyleSpecification = {
   },
   layers: [{ id: "osm", type: "raster", source: "osm" }],
 }
+
+/**
+ * The map style every map uses. Set VITE_MAP_STYLE_URL to a MapLibre style
+ * JSON URL from a tile provider (for example MapTiler or Stadia Maps) to swap
+ * tiles; the provider's style carries its own attribution. Unset = OSM.
+ */
+export const MAP_STYLE: StyleSpecification | string =
+  import.meta.env.VITE_MAP_STYLE_URL?.trim() || OSM_RASTER

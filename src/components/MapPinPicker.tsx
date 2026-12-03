@@ -3,7 +3,7 @@ import { Map as MapLibreMap, Marker } from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
 import { Check, Navigation, Plus } from "lucide-react"
 import { nearestPlace } from "@/data/places"
-import { OSM_STYLE } from "@/lib/mapStyle"
+import { MAP_STYLE } from "@/lib/mapStyle"
 
 export type Pin = {
   lat: number
@@ -36,7 +36,7 @@ export function MapPinPicker({ value, onChange }: Props) {
     if (!container.current) return
     const map = new MapLibreMap({
       container: container.current,
-      style: OSM_STYLE,
+      style: MAP_STYLE,
       center: [value.lng, value.lat],
       zoom: 14,
       attributionControl: { compact: true },

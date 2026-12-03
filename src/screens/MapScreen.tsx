@@ -8,7 +8,7 @@ import {
   Marker,
 } from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
-import { OSM_STYLE } from "@/lib/mapStyle"
+import { MAP_STYLE } from "@/lib/mapStyle"
 import {
   Bell,
   Navigation,
@@ -58,7 +58,7 @@ export function MapScreen() {
     if (!mapContainer.current) return
     const map = new MapLibreMap({
       container: mapContainer.current,
-      style: OSM_STYLE,
+      style: MAP_STYLE,
       center: [MAKATI.lng, MAKATI.lat],
       zoom: 13,
       attributionControl: false,
