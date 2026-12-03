@@ -63,11 +63,11 @@ export function useUpdatePreferences() {
   })
 }
 
-/** "Mara Santos" -> "Mara"; falls back to an empty string. */
+/** "Juan dela Cruz" -> "Juan"; falls back to an empty string. */
 export const firstName = (name: string | undefined) =>
   (name ?? "").trim().split(/\s+/)[0] ?? ""
 
-/** "Charo Valdez" -> "CV", "Mara" -> "M". */
+/** "Juan dela Cruz" -> "JD", "Juan" -> "J". */
 export const initials = (name: string | undefined) =>
   (name ?? "")
     .trim()

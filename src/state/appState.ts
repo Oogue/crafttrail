@@ -1,17 +1,10 @@
 import { createContext, useContext } from "react"
-import type { EventData, ProductData, VerificationStatus } from "@/types"
 
 /**
- * Temporary client-side state that used to live in App.tsx.
- * Replaced screen by screen with Supabase queries in Phase 4.
+ * App-wide UI state. All data comes from Supabase (TanStack Query hooks);
+ * only the toast message lives here.
  */
 export type AppState = {
-  products: ProductData[]
-  setProducts: (products: ProductData[]) => void
-  events: EventData[]
-  setEvents: (events: EventData[]) => void
-  verification: VerificationStatus
-  setVerification: (status: VerificationStatus) => void
   toastMessage: string
   toast: (message: string) => void
 }
