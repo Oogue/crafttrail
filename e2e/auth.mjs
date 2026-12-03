@@ -1,6 +1,6 @@
 // Phase 3 auth checks: redirects, role guards, sign-in/out, refresh,
 // settings, onboarding. Creates one per-run seller (removed by cleanup).
-import { DESKTOP, PHONE, env, newPage, outDir, reporter, sleep } from "./lib.mjs"
+import { BASE, DESKTOP, PHONE, env, newPage, outDir, reporter, sleep } from "./lib.mjs"
 import { runEmail, runPassword } from "../scripts/lib/testRun.mjs"
 
 export async function run(browser) {
@@ -18,6 +18,26 @@ export async function run(browser) {
   await p.clickText(".chip", "Create account")
   await page.waitForSelector('input[aria-label="Your name"]')
   await p.shot(dir, "03-signup-phone", PHONE)
+
+  // Privacy Notice: linked under the sign-up form, readable while signed out
+  const privacyHref = await page
+    .$$eval("form a", (links) => links.find((l) => l.textContent.includes("Privacy Notice"))?.getAttribute("href"))
+    .catch(() => null)
+  r.check(privacyHref === "/privacy", "sign-up form links to the Privacy Notice", privacyHref)
+  const privacy = await newPage(browser)
+  await privacy.goto("/privacy")
+  const privacyTitle = await privacy.waitText(".header-copy h1", "Privacy Notice")
+  const privacyText = await privacy.page.evaluate(() => document.body.innerText)
+  r.check(
+    privacy.pathname() === "/privacy" &&
+      privacyTitle === "Privacy Notice" &&
+      privacyText.includes("Data Privacy Act of 2012") &&
+      privacyText.includes("They are not saved"),
+    "Privacy Notice opens signed out",
+    privacy.pathname(),
+  )
+  await privacy.shot(dir, "03b-privacy-phone", PHONE)
+  await privacy.context.close()
 
   // Plain-language errors
   await p.type('input[aria-label="Your name"]', "Duplicate Test")
@@ -49,9 +69,12 @@ export async function run(browser) {
   r.check(!(await page.$(".seller-switch-card")), "buyer has no \"Switch to seller view\"")
 
   // Buyer blocked from /seller
-  await p.goto("/seller")
+  // Don't wait for network idle: the toast shows for 2.6 s while the map
+  // (and MapLibre) are still loading.
+  await page.goto(BASE + "/seller", { waitUntil: "domcontentloaded" })
+  const told = await p.waitText(".toast", "seller area")
   r.check(await p.waitPath("/"), "buyer opening /seller is sent to the map", p.pathname())
-  r.check(Boolean(await p.waitText(".toast", "seller area")), "buyer is told why")
+  r.check(Boolean(told), "buyer is told why")
 
   // Settings: rename and restore
   await p.goto("/profile")
