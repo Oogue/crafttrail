@@ -43,7 +43,7 @@ export function AppShell() {
           <BottomNav />
         )}
         {toastMessage && (
-          <div className="toast">
+          <div className="toast" role="status" aria-live="polite">
             <Check size={17} />
             {toastMessage}
           </div>

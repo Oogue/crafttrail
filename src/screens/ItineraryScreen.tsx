@@ -181,7 +181,7 @@ export function ItineraryScreen() {
         <div className="day-strip">
           <button
             onClick={() => openPicker(dateInput.current)}
-            aria-label="Change the date"
+            aria-label={`${dateLabel}, change the date`}
           >
             <ChevronDown size={16} /> {dateLabel}
           </button>
@@ -203,10 +203,12 @@ export function ItineraryScreen() {
             role="button"
             tabIndex={0}
             onClick={() => openPicker(timeInput.current)}
-            onKeyDown={(e) =>
-              e.key === "Enter" && openPicker(timeInput.current)
-            }
-            aria-label="Change the start time"
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" && e.key !== " ") return
+              e.preventDefault()
+              openPicker(timeInput.current)
+            }}
+            aria-label={`Start at ${clockAfter(startTime, 0)}, change the start time`}
           >
             Start at {clockAfter(startTime, 0)}
           </span>

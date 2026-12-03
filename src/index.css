@@ -317,3 +317,15 @@ h1, h2 { letter-spacing: -.025em; }
 @media (max-height: 760px) and (min-width: 851px) {
   .phone-shell { min-height: 0; height: calc(100vh - 24px); border-width: 6px; border-radius: 34px; }
 }
+
+/* Accessibility (Phase 5). No visual change except a focus outline for keyboard
+   users (and on the field being typed in). Tap areas grow invisibly. */
+.phone-shell :is(button, a[href], [role="button"], summary):focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+.phone-shell :is(input, select, textarea):focus-visible { outline: 2px solid var(--leaf); outline-offset: 1px; }
+.phone-shell .input-field input:focus-visible { outline: 0; }
+.phone-shell .input-field:has(input:focus-visible) { outline: 2px solid var(--leaf); outline-offset: 1px; }
+.text-action, .input-field button, .day-strip button, .day-strip [role="button"], .icon-button { position: relative; }
+.text-action::after, .input-field button::after, .day-strip button::after, .day-strip [role="button"]::after { content: ''; position: absolute; inset: -14px -6px; }
+.icon-button::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; }
+.product-image .icon-button::after, .itinerary-list .icon-button::after { inset: -5px; }
+.seller-product-list .icon-button::after { inset: -4px; }
