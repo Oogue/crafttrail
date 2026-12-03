@@ -88,9 +88,7 @@ export function SearchScreen() {
         <div className="filter-card">
           <div>
             <span>Price range</span>
-            <strong>
-              {peso(PRICE_MIN)} — {peso(maxPrice)}
-            </strong>
+            <strong>Up to {peso(maxPrice)}</strong>
           </div>
           <input
             type="range"

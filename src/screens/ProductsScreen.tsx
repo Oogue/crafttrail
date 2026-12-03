@@ -20,14 +20,11 @@ import { useAppState } from "@/state/appState"
 const BANNER_IMAGE =
   "https://images.unsplash.com/photo-1684853918829-b36d6b1e32e7?auto=format&fit=crop&w=900&q=82"
 
-/** "Gifts" = pieces at or under this price (there is no gift category). */
-const GIFT_MAX_PRICE = 1000
-
 const CHIPS = [
   { label: "For you", filters: {} },
   { label: "Textiles", filters: { category: "Textiles" } },
   { label: "Pottery", filters: { category: "Pottery" } },
-  { label: "Gifts", filters: { maxPrice: String(GIFT_MAX_PRICE) } },
+  { label: "Gifts", filters: { gifts: "1" } },
 ] as const
 
 export function ProductsScreen() {
@@ -39,8 +36,9 @@ export function ProductsScreen() {
     ? Number(params.get("maxPrice"))
     : null
   const storeId = params.get("store")
+  const giftsOnly = params.get("gifts") === "1"
 
-  const products = useProducts({ category, maxPrice, storeId })
+  const products = useProducts({ category, maxPrice, storeId, giftsOnly })
   const store = useStoreSummary(storeId)
   const favorites = useFavoriteIds()
   const toggleFavorite = useToggleFavorite()
@@ -49,14 +47,14 @@ export function ProductsScreen() {
     CHIPS.find(
       (chip) =>
         ("category" in chip.filters ? chip.filters.category : null) ===
-          category &&
-        ("maxPrice" in chip.filters ? Number(chip.filters.maxPrice) : null) ===
-          maxPrice,
+          category && "gifts" in chip.filters === giftsOnly,
     )?.label ?? null
 
+  // Chips switch category / gifts; a store or price limit from Search stays.
   const chooseChip = (chip: typeof CHIPS[number]) => {
     const next = new URLSearchParams()
     if (storeId) next.set("store", storeId)
+    if (maxPrice != null) next.set("maxPrice", String(maxPrice))
     for (const [key, value] of Object.entries(chip.filters))
       next.set(key, value)
     setParams(next, { replace: true })

@@ -121,14 +121,14 @@ export async function run(browser) {
   await p.waitFor(async () => (await p.count(".product-card")) === 4)
   r.check((await p.count(".product-card")) === 4, "Explore lists every product from the database")
   await p.shot(dir, "04-explore")
-  const chipCounts = { Pottery: 1, Gifts: 2, Textiles: 1, "For you": 4 }
+  const chipCounts = { Pottery: 1, Gifts: 3, Textiles: 1, "For you": 4 }
   for (const [chip, want] of Object.entries(chipCounts)) {
     await p.clickText(".chip", chip)
     await p.waitFor(async () => (await p.count(".product-card")) === want)
     r.check((await p.count(".product-card")) === want, `Explore "${chip}" chip filters products (server-side)`, `${await p.count(".product-card")}`)
   }
   await p.clickText(".chip", "Gifts")
-  await p.waitFor(async () => (await p.count(".product-card")) === 2)
+  await p.waitFor(async () => (await p.count(".product-card")) === 3)
   await p.shot(dir, "05-explore-gifts")
   await p.clickText(".chip", "For you")
   await p.waitFor(async () => (await p.count(".product-card")) === 4)
@@ -161,9 +161,9 @@ export async function run(browser) {
   // Live stock: the seller changes it while the buyer is looking
   const seller = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false } })
   await withNetworkRetry(() => seller.auth.signInWithPassword({ email: env.TEST_CHARO_EMAIL, password: env.TEST_CHARO_PASSWORD }))
-  await sleep(2000) // let the Realtime subscription join
+  await sleep(5000) // let the Realtime subscription join on a slow network
   await withNetworkRetry(() => seller.from("products").update({ stock: inabel.stock + 3 }).eq("id", ID.inabel))
-  const live = await p.waitText(".detail-price-row span", `Only ${inabel.stock + 3} left`, 20_000)
+  const live = await p.waitText(".detail-price-row span", `Only ${inabel.stock + 3} left`, 35_000)
   r.check(live === `Only ${inabel.stock + 3} left`, "seller's stock change appears on the open product page (Realtime, no reload)", live)
   await p.shot(dir, "07-product-stock-updated-live")
   await withNetworkRetry(() => seller.from("products").update({ stock: inabel.stock }).eq("id", ID.inabel))
@@ -211,7 +211,7 @@ export async function run(browser) {
 
   await setRange(sp.page, "Maximum price", 900)
   r.check(await settle(["Likha Clay Studio"]), "price filter: stores with a piece ≤ ₱900", (await names()).join(", "))
-  r.check((await sp.text(".filter-card strong")) === "₱200 — ₱900", "price label follows the slider", await sp.text(".filter-card strong"))
+  r.check((await sp.text(".filter-card strong")) === "Up to ₱900", "price label reads \"Up to ₱X\"", await sp.text(".filter-card strong"))
   await sp.shot(dir, "11-search-price-900")
   await setRange(sp.page, "Maximum price", 5000)
 

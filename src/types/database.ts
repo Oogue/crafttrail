@@ -389,6 +389,7 @@ export type Database = {
           created_at: string
           id: string
           image_url: string | null
+          is_gift: boolean
           lead_time: string
           material: string
           name: string
@@ -407,6 +408,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          is_gift?: boolean
           lead_time?: string
           material?: string
           name: string
@@ -424,6 +426,7 @@ export type Database = {
           created_at?: string
           id?: string
           image_url?: string | null
+          is_gift?: boolean
           lead_time?: string
           material?: string
           name?: string

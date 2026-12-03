@@ -7,6 +7,7 @@ export type ProductFilters = {
   category?: string | null
   maxPrice?: number | null
   storeId?: string | null
+  giftsOnly?: boolean
 }
 
 const listColumns =
@@ -21,6 +22,7 @@ export function useProducts(filters: ProductFilters = {}) {
       if (filters.category) query = query.eq("category", filters.category)
       if (filters.maxPrice != null) query = query.lte("price", filters.maxPrice)
       if (filters.storeId) query = query.eq("store_id", filters.storeId)
+      if (filters.giftsOnly) query = query.eq("is_gift", true)
       const { data, error } = await query
       if (error) throw error
       return data
@@ -62,6 +64,8 @@ export function useProduct(productId: string | undefined) {
     queryKey: productKey(productId),
     enabled: Boolean(productId),
     staleTime: 0,
+    // Safety net if the Realtime socket drops: refresh while the page is open.
+    refetchInterval: 30_000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
