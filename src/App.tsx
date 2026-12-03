@@ -2,6 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router"
 import { AuthProvider } from "@/auth/AuthProvider"
 import { AppShell } from "@/components/AppShell"
+import { PwaUpdater } from "@/components/PwaUpdater"
 import {
   RequireAuth,
   RequireSeller,
@@ -110,6 +111,7 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <AppStateProvider>
+            <PwaUpdater />
             <Routes>
               <Route element={<AppShell />}>
                 <Route path="login" element={<LoginScreen />} />
