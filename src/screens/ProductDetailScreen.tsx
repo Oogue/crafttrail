@@ -27,7 +27,10 @@ import {
   useProduct,
   useToggleFavorite,
 } from "@/hooks/useProducts"
+import { useStartConversation } from "@/hooks/useMessages"
+import { useMyReservation, useReserve } from "@/hooks/useReservations"
 import { peso, ratingText } from "@/lib/format"
+import { shareLink } from "@/lib/share"
 import { paths } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
 
@@ -88,7 +91,10 @@ function ProductDetail({ product }: { product: Product }) {
   const toggleFavorite = useToggleFavorite()
   const liked = favorites.data?.has(product.id) ?? false
   const [quantity, setQuantity] = useState(1)
-  const [reserved, setReserved] = useState(false)
+  const reservation = useMyReservation(product.id)
+  const reserve = useReserve()
+  const startConversation = useStartConversation()
+  const reserved = Boolean(reservation.data)
   const store = product.stores
   const soldOut = product.stock <= 0
   // Keep the chosen quantity valid if the seller lowers the stock.
@@ -138,7 +144,15 @@ function ProductDetail({ product }: { product: Product }) {
             <IconButton
               label={`Share ${product.name}`}
               icon={Share2}
-              onClick={() => toast("Share link copied")}
+              onClick={async () => {
+                const result = await shareLink({
+                  title: product.name,
+                  text: `${product.name} by ${store.name} on Craft Trail`,
+                  url: window.location.href,
+                })
+                if (result === "copied") toast("Link copied")
+                else if (result === "failed") toast("Couldn’t share this link")
+              }}
             />
           </div>
         </div>
@@ -246,18 +260,42 @@ function ProductDetail({ product }: { product: Product }) {
           </div>
           <Button
             icon={reserved ? Check : ShoppingBag}
-            disabled={soldOut}
-            onClick={() => {
-              setReserved(true)
-              toast(`${shownQuantity} × ${product.name} reserved for pickup`)
-            }}
+            disabled={soldOut || reserved || reserve.isPending}
+            onClick={() =>
+              reserve.mutate(
+                { productId: product.id, quantity: shownQuantity },
+                {
+                  onSuccess: () =>
+                    toast(
+                      `${shownQuantity} × ${product.name} reserved for pickup`,
+                    ),
+                  onError: (error) =>
+                    toast(
+                      (error as { code?: string }).code === "23514"
+                        ? `Only ${product.stock} left. Choose a smaller quantity.`
+                        : `Couldn’t reserve. ${loadErrorDetail(error)}`,
+                    ),
+                },
+              )
+            }
           >
             {reserved ? "Reserved" : "Reserve this piece"}
           </Button>
         </div>
         <button
           className="message-maker"
-          onClick={() => navigate(paths.messages)}
+          disabled={startConversation.isPending}
+          onClick={() =>
+            startConversation.mutate(store.id, {
+              onSuccess: (id) => navigate(paths.conversation(id)),
+              onError: (error) =>
+                toast(
+                  (error as { code?: string }).code === "42501"
+                    ? "This is your own store"
+                    : `Couldn’t open the chat. ${loadErrorDetail(error)}`,
+                ),
+            })
+          }
         >
           <MessageCircle size={17} /> Ask the maker a question
         </button>
