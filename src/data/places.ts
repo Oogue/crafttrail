@@ -42,3 +42,19 @@ export const places: Place[] = [
   { city: "Iloilo City", province: "Iloilo", lat: 10.7202, lng: 122.5621 },
   { city: "Davao City", province: "Davao del Sur", lat: 7.1907, lng: 125.4553 },
 ]
+
+/** The listed city closest to a point (used to label a dropped pin). */
+export function nearestPlace(lat: number, lng: number): Place {
+  let best = places[0]!
+  let bestD = Infinity
+  for (const p of places) {
+    const d =
+      (p.lat - lat) ** 2 +
+      ((p.lng - lng) * Math.cos((lat * Math.PI) / 180)) ** 2
+    if (d < bestD) {
+      bestD = d
+      best = p
+    }
+  }
+  return best
+}

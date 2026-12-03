@@ -27,7 +27,7 @@ export function useUpcomingEvents() {
       const { data, error } = await supabase
         .from("events")
         .select(
-          "id, title, type, starts_at, location, capacity, rsvp_count, image_url, store_id, stores(name)",
+          "id, title, type, starts_at, location, capacity, rsvp_count, image_url, store_id, cancelled_at, stores(name)",
         )
         .gte("starts_at", new Date().toISOString())
         .order("starts_at")
@@ -55,7 +55,7 @@ export function useMyRsvps() {
 }
 
 export type RsvpResult = {
-  status: "going" | "already_going" | "full" | "started" | "not_found" | "cancelled" | "not_going"
+  status: "going" | "already_going" | "full" | "started" | "not_found" | "cancelled" | "not_going" | "event_cancelled"
   spots_left?: number
 }
 

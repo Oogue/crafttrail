@@ -14,7 +14,7 @@ export function useMyStore() {
       const { data, error } = await supabase
         .from("stores")
         .select(
-          "id, name, description, category, specialty, city, province, verification_status",
+          "id, name, description, category, specialty, city, province, verification_status, verification_submitted_at, image_url, lat, lng",
         )
         .eq("owner_id", user!.id)
         .maybeSingle()

@@ -6,9 +6,9 @@ import {
   LngLatBounds,
   Map as MapLibreMap,
   Marker,
-  type StyleSpecification,
 } from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
+import { OSM_STYLE } from "@/lib/mapStyle"
 import {
   Bell,
   Navigation,
@@ -26,25 +26,6 @@ import { MAKATI, useUserLocation } from "@/hooks/useUserLocation"
 import { googleMapsDirections } from "@/lib/format"
 import { paths } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
-
-/**
- * OpenStreetMap raster tiles. Fine for development; replace with a tile
- * provider (e.g. MapTiler free tier) before public launch (see PLAN.md).
- */
-const OSM_STYLE: StyleSpecification = {
-  version: 8,
-  sources: {
-    osm: {
-      type: "raster",
-      tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      maxzoom: 19,
-      attribution:
-        '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
-    },
-  },
-  layers: [{ id: "osm", type: "raster", source: "osm" }],
-}
 
 const CATEGORIES = [
   { label: "All crafts", value: null },
