@@ -19,17 +19,29 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2"
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-}
+// CORS: browsers may call this only from the app's own sites. Set the
+// ALLOWED_ORIGINS secret to the deploy URL(s), comma-separated, e.g.
+//   supabase secrets set ALLOWED_ORIGINS=https://crafttrail.vercel.app
+// Local dev/preview origins are always allowed. Until the secret is set,
+// any origin is allowed (calls still need a signed-in user's token).
+const LOCAL_ORIGINS = ["http://localhost:5173", "http://localhost:4173"]
+const configuredOrigins = (Deno.env.get("ALLOWED_ORIGINS") ?? "")
+  .split(",")
+  .map((o) => o.trim().replace(/\/$/, ""))
+  .filter(Boolean)
+const allowedOrigins = new Set([...LOCAL_ORIGINS, ...configuredOrigins])
 
-const json = (status: number, body: Record<string, unknown>) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  })
+function corsHeaders(req: Request): Record<string, string> {
+  const origin = req.headers.get("Origin") ?? ""
+  const allow =
+    configuredOrigins.length === 0 ? "*" : allowedOrigins.has(origin) ? origin : "null"
+  return {
+    "Access-Control-Allow-Origin": allow,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    Vary: "Origin",
+  }
+}
 
 const statusCodes: Record<string, number> = {
   stamped: 200,
@@ -53,7 +65,12 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), {
 })
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders })
+  const json = (status: number, body: Record<string, unknown>) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+    })
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders(req) })
   if (req.method !== "POST") return json(405, { status: "method_not_allowed" })
 
   const jwt = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "")
