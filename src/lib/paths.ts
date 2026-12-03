@@ -38,6 +38,7 @@ export const paths = {
   profile: "/profile",
   settings: "/settings",
   login: "/login",
+  privacy: "/privacy",
   seller: {
     dashboard: "/seller",
     products: "/seller/products",
@@ -55,7 +56,9 @@ export const paths = {
 
 /** Screens shown without a bottom nav (full-height). */
 export const isBarePath = (pathname: string) =>
-  pathname === paths.login || pathname === paths.seller.onboarding
+  pathname === paths.login ||
+  pathname === paths.privacy ||
+  pathname === paths.seller.onboarding
 
 export const isSellerPath = (pathname: string) =>
   pathname === "/seller" || pathname.startsWith("/seller/")

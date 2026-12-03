@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react"
-import { Navigate, useLocation, useNavigate } from "react-router"
+import { Link, Navigate, useLocation, useNavigate } from "react-router"
 import {
   AlertTriangle,
   Compass,
@@ -255,6 +255,24 @@ export function LoginScreen() {
                 ? "Create account"
                 : "Sign in"}
           </Button>
+          {signingUp && (
+            <p
+              style={{
+                color: "var(--muted)",
+                fontSize: 10,
+                textAlign: "center",
+              }}
+            >
+              By signing up you agree to the{" "}
+              <Link
+                className="text-action"
+                style={{ fontSize: "inherit" }}
+                to={paths.privacy}
+              >
+                Privacy Notice
+              </Link>
+            </p>
+          )}
         </form>
 
         <div className="community-note">

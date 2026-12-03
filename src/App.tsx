@@ -100,6 +100,10 @@ const SellerQrScreen = lazyScreen(
   () => import("@/screens/seller/SellerQrScreen"),
   "SellerQrScreen",
 )
+const PrivacyScreen = lazyScreen(
+  () => import("@/screens/PrivacyScreen"),
+  "PrivacyScreen",
+)
 const SellerStoreScreen = lazyScreen(
   () => import("@/screens/seller/SellerStoreScreen"),
   "SellerStoreScreen",
@@ -115,6 +119,7 @@ export default function App() {
             <Routes>
               <Route element={<AppShell />}>
                 <Route path="login" element={<LoginScreen />} />
+                <Route path="privacy" element={<PrivacyScreen />} />
 
                 <Route element={<RequireAuth />}>
                   {/* Buyer */}
