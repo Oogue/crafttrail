@@ -13,9 +13,9 @@ import {
 import { IconButton } from "@/components/IconButton"
 import { SectionTitle } from "@/components/SectionTitle"
 import { useMyStore } from "@/hooks/useMyStore"
+import { usePassportSummary } from "@/hooks/usePassport"
 import { initials, useProfile } from "@/hooks/useProfile"
 import { paths } from "@/lib/paths"
-import { useAppState } from "@/state/appState"
 
 const featureItems: {
   to: string
@@ -52,7 +52,7 @@ const featureItems: {
 
 export function MoreScreen() {
   const navigate = useNavigate()
-  const { points, stamps } = useAppState()
+  const summary = usePassportSummary()
   const profile = useProfile()
   const isSeller = profile.data?.role === "seller"
   const store = useMyStore()
@@ -66,7 +66,11 @@ export function MoreScreen() {
         <div>
           <span>Mabuhay,</span>
           <h1>{name}</h1>
-          <p>Habì Explorer · {stamps} stamps</p>
+          <p>
+            {summary.data
+              ? `${summary.data.level} · ${summary.data.stores_stamped} stamps`
+              : "…"}
+          </p>
         </div>
         <IconButton
           label="Profile settings"
@@ -78,7 +82,11 @@ export function MoreScreen() {
         <button className="profile-reward" onClick={openRewards}>
           <div>
             <small>Trail points</small>
-            <strong>{points.toLocaleString()}</strong>
+            <strong>
+              {summary.data
+                ? summary.data.points_balance.toLocaleString()
+                : "…"}
+            </strong>
           </div>
           <span>
             View rewards <ChevronRight size={16} />

@@ -6,11 +6,6 @@ import type { EventData, ProductData, VerificationStatus } from "@/types"
  * Replaced screen by screen with Supabase queries in Phase 4.
  */
 export type AppState = {
-  points: number
-  setPoints: (points: number) => void
-  stamps: number
-  hasScanned: boolean
-  claimStamp: () => void
   products: ProductData[]
   setProducts: (products: ProductData[]) => void
   events: EventData[]
