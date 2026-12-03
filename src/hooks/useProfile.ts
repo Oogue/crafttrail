@@ -13,7 +13,9 @@ export function useProfile() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, display_name, role, points_balance, interests, avatar_url")
+        .select(
+          "id, display_name, role, points_balance, interests, avatar_url, shopping_style, location_alerts",
+        )
         .eq("id", user!.id)
         .single()
       if (error) throw error
@@ -34,6 +36,29 @@ export function useUpdateDisplayName() {
       if (error) throw error
     },
     onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: profileKey(user?.id) }),
+  })
+}
+
+type Preferences = {
+  interests?: string[]
+  shopping_style?: "story" | "design"
+  location_alerts?: boolean
+}
+
+/** Save For You picks, shopping style or the location-alerts toggle. */
+export function useUpdatePreferences() {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (changes: Preferences) => {
+      const { error } = await supabase
+        .from("profiles")
+        .update(changes)
+        .eq("id", user!.id)
+      if (error) throw error
+    },
+    onSettled: () =>
       queryClient.invalidateQueries({ queryKey: profileKey(user?.id) }),
   })
 }
