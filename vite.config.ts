@@ -13,7 +13,12 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         codeSplitting: {
-          groups: [{ name: "maplibre", test: /node_modules[\\/]maplibre-gl/ }],
+          groups: [
+            {
+              name: "maplibre",
+              test: /node_modules[\\/]maplibre-gl[\\/].*\.[cm]?js$/,
+            },
+          ],
         },
       },
     },

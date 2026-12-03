@@ -1,12 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useNavigate } from "react-router"
-import {
-  AttributionControl,
-  LngLatBounds,
-  Map as MapLibreMap,
-  Marker,
-} from "maplibre-gl"
+import type { Map as MapLibreMap, Marker } from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
 import { MAP_STYLE } from "@/lib/mapStyle"
 import {
@@ -34,6 +29,8 @@ const CATEGORIES = [
   { label: "Homeware", value: "Homeware" },
 ] as const
 
+type MapLib = typeof import("maplibre-gl")
+
 // .map-pin is a 42px square rotated -45deg; its tip sits ~30px below centre.
 const PIN_TIP_OFFSET: [number, number] = [0, -30]
 
@@ -46,36 +43,47 @@ export function MapScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
   const mapContainer = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<MapLibreMap | null>(null)
+  // MapLibre (~300 KB gzipped) loads after the screen renders, so the
+  // header, search and store card appear without waiting for it.
+  const [lib, setLib] = useState<MapLib | null>(null)
+  const [map, setMap] = useState<MapLibreMap | null>(null)
   const userMarker = useRef<Marker | null>(null)
   const [pinHosts, setPinHosts] = useState<Record<string, HTMLElement>>({})
 
   const list = useMemo(() => stores.data ?? [], [stores.data])
   const selected = list.find((s) => s.id === selectedId) ?? list[0]
 
-  // Create the map once.
+  // Load MapLibre, then create the map once.
   useEffect(() => {
-    if (!mapContainer.current) return
-    const map = new MapLibreMap({
-      container: mapContainer.current,
-      style: MAP_STYLE,
-      center: [MAKATI.lng, MAKATI.lat],
-      zoom: 13,
-      attributionControl: false,
+    let cancelled = false
+    let instance: MapLibreMap | null = null
+    import("maplibre-gl").then((maplibre) => {
+      if (cancelled || !mapContainer.current) return
+      instance = new maplibre.Map({
+        container: mapContainer.current,
+        style: MAP_STYLE,
+        center: [MAKATI.lng, MAKATI.lat],
+        zoom: 13,
+        attributionControl: false,
+      })
+      instance.addControl(
+        new maplibre.AttributionControl({ compact: false }),
+        "bottom-left",
+      )
+      setLib(maplibre)
+      setMap(instance)
     })
-    map.addControl(new AttributionControl({ compact: false }), "bottom-left")
-    mapRef.current = map
     return () => {
-      map.remove()
-      mapRef.current = null
+      cancelled = true
+      instance?.remove()
+      userMarker.current = null
     }
   }, [])
 
   // The user's position (real or the Makati fallback).
   useEffect(() => {
-    const map = mapRef.current
     const here = location.data
-    if (!map || !here) return
+    if (!lib || !map || !here) return
     if (!userMarker.current) {
       const dot = document.createElement("div")
       dot.setAttribute("aria-label", "Your location")
@@ -87,18 +95,17 @@ export function MapScreen() {
         border: "3px solid white",
         boxShadow: "0 2px 8px rgba(40,55,48,.35)",
       })
-      userMarker.current = new Marker({ element: dot })
+      userMarker.current = new lib.Marker({ element: dot })
         .setLngLat([here.lng, here.lat])
         .addTo(map)
     } else {
       userMarker.current.setLngLat([here.lng, here.lat])
     }
-  }, [location.data])
+  }, [lib, map, location.data])
 
   // One marker per store; React renders the existing .map-pin into each.
   useEffect(() => {
-    const map = mapRef.current
-    if (!map) return
+    if (!lib || !map) return
     const markers: Marker[] = []
     const hosts: Record<string, HTMLElement> = {}
     for (const store of list) {
@@ -110,27 +117,30 @@ export function MapScreen() {
       })
       hosts[store.id] = host
       markers.push(
-        new Marker({ element: host, offset: PIN_TIP_OFFSET })
+        new lib.Marker({ element: host, offset: PIN_TIP_OFFSET })
           .setLngLat([store.lng, store.lat])
           .addTo(map),
       )
     }
+    // Hand React the marker DOM nodes MapLibre just created (an external
+    // system), so the existing .map-pin buttons render into them.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPinHosts(hosts)
     // Frame the visible stores and the user.
     if (list.length) {
-      const bounds = new LngLatBounds()
+      const bounds = new lib.LngLatBounds()
       list.forEach((s) => bounds.extend([s.lng, s.lat]))
       if (location.data) bounds.extend([location.data.lng, location.data.lat])
       map.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 0 })
     }
     return () => markers.forEach((m) => m.remove())
-  }, [list, location.data])
+  }, [lib, map, list, location.data])
 
   const recenter = async () => {
     const result = await location.refetch()
     const here = result.data
-    if (!here || !mapRef.current) return
-    mapRef.current.flyTo({ center: [here.lng, here.lat], zoom: 14 })
+    if (!here || !map) return
+    map.flyTo({ center: [here.lng, here.lat], zoom: 14 })
     toast(
       here.source === "gps"
         ? "Map centered on your location"
