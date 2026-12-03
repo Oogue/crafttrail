@@ -5,7 +5,7 @@ import { spawn, execFileSync } from "node:child_process"
 import { BASE, launch, sleep } from "./lib.mjs"
 import { cleanupRun, runId } from "../scripts/lib/testRun.mjs"
 
-const all = ["auth", "discovery"]
+const all = ["auth", "discovery", "loyalty"]
 const suites = process.argv.slice(2).length ? process.argv.slice(2) : all
 
 // Final safety net (e.g. a suite crashed before its own cleanup).
@@ -18,9 +18,16 @@ const cleanup = () => {
 process.on("exit", cleanup)
 process.on("SIGINT", () => process.exit(130))
 
-execFileSync("npx", ["vite", "build"], { stdio: "ignore" })
+// VITE_E2E=1 exposes a scan hook on the Passport screen (never in real builds).
+// Built into dist-e2e/ so the normal dist/ never contains the hook.
+execFileSync("npx", ["vite", "build", "--outDir", "dist-e2e"], {
+  stdio: "ignore",
+  env: { ...process.env, VITE_E2E: "1" },
+})
 const port = new URL(BASE).port || "4173"
-const server = spawn("npx", ["vite", "preview", "--port", port, "--strictPort"], { stdio: "ignore" })
+const server = spawn("npx", ["vite", "preview", "--outDir", "dist-e2e", "--port", port, "--strictPort"], {
+  stdio: "ignore",
+})
 for (let i = 0; i < 60; i++) {
   try {
     if ((await fetch(BASE)).ok) break

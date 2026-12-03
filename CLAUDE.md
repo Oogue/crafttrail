@@ -40,7 +40,9 @@ gitignored). Tests create their own `qa.run-<id>-*@example.com` accounts and
 delete them on exit through `scripts/test-cleanup.sql` (Supabase CLI, standing
 approval from the user). Never leave test data visible to real users; delete
 uploaded test files through the Storage API. Screenshots go to
-`$E2E_OUT` or `<tmp>/craft-trail-e2e/`, never into the repo.
+`$E2E_OUT` or `<tmp>/craft-trail-e2e/`, never into the repo. `npm run e2e`
+builds into `dist-e2e/` with `VITE_E2E=1` (exposes a passport scan hook);
+never deploy that folder.
 
 **oxfmt 0.2 bug:** it deletes the `;` between members of single-line type
 literals (`{ a: string; b: number }` becomes invalid). That caused the
@@ -95,9 +97,14 @@ scripts/
 
 ## Database conventions
 
-- New migration = new file `supabase/migrations/<UTC timestamp>_<name>.sql`,
-  applied to the `craft-trail` project, file name matching the recorded
-  version (`list_migrations`).
+- New migration = new file `supabase/migrations/<UTC timestamp>_<name>.sql`.
+  Apply with `supabase db push --remote=irxhhuhuxqgnmqknsyuv --dry-run`
+  (check it lists only the new files), then without `--dry-run`. This keeps
+  the recorded history equal to the file names. (The Supabase MCP
+  `apply_migration` also works but assigns its own version.)
+- Deploy the Edge Function with
+  `supabase functions deploy claim-stamp --remote=irxhhuhuxqgnmqknsyuv --use-api`
+  (keeps `verify_jwt = true` from config.toml).
 - Every table: `enable row level security` in the same migration that
   creates it. Supabase gives anon/authenticated ALL privileges on new public
   tables by default, so each new table must `revoke all ... from anon,

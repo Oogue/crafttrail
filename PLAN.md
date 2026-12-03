@@ -11,7 +11,7 @@ persistence. The current design stays as it is. See `CLAUDE.md` for guardrails.
 | 1 | Split App.tsx into screens/components/types/data, add react-router | done |
 | 2 | Supabase schema + RLS, storage bucket, `claim-stamp` function, seed | done |
 | 3 | Auth (email/password), role choice, seller onboarding, settings | done |
-| 4 | Replace mock data screen by screen: 4A discovery done (awaiting review); 4B reviews/passport/rewards; 4C social/planning; 4D seller | in progress |
+| 4 | Replace mock data screen by screen: 4A discovery done; 4B reviews/passport/rewards done (awaiting review); 4C social/planning; 4D seller | in progress |
 | 5 | RLS test checklist, lint/advisors, PWA, README, deploy | |
 
 ## Decisions (agreed 2026-12-01)
@@ -246,6 +246,34 @@ real photos once stores upload their own (Storage bucket `store-media`).
 - Product detail shows "1 / 1" images (one image per product today) and
   "earn 140 trail points" (the real stamp value; the prototype said 130).
 - "Handmade by" opens Explore filtered to that store (no store page).
+
+**Batch 4B decisions**
+- Passport numbers come from one function, `passport_summary()`: points,
+  stamps = distinct stores stamped, "x of N" = out of all stores, level:
+  0 New Explorer, 1-3 Trail Starter, 4-7 Habì Explorer, 8+ Craft
+  Trailblazer. Passport, Profile and Rewards all read it.
+- Stamp award stays 140 points (`claim_stamp_for_user`).
+- Stores have an 8-character manual code (for buyers without a camera).
+  The seller QR (4D) will encode `<app>/passport?code=<token>`, so a phone's
+  own camera app opens the passport and claims directly.
+- Reviews: one per user per store and per product; only after a stamp at
+  that store (RLS); "Verified visit" is set by the database. One photo per
+  review in `review-photos/<user_id>/`, images only, 5 MB.
+- All rewards are single-use for now (`rewards.single_use`). The Rewards
+  progress bar points at the next reward you can't afford yet. The "Earn
+  more" card counts new stores stamped this month and no longer promises a
+  300-point bonus (no such bonus exists).
+
+**Next iteration (not in this build)**
+- A way for sellers to verify/honour a buyer's redemption at the counter
+  (e.g. show a redemption code the seller marks as used).
+
+**Try by hand on a real phone (camera can't run in automated tests)**
+- Passport → Open camera → allow → point at a store QR: stamp is added.
+- Same, but deny the camera: the message appears and code entry opens.
+- Scan a store QR with the phone's own camera app: it opens the passport
+  and adds the stamp.
+- On iOS Safari and Android Chrome, check the rear camera is used.
 
 **Known follow-ups**
 - Leaked-password protection (security advisor WARN) needs the Pro plan. On

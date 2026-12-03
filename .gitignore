@@ -3,6 +3,7 @@ node_modules/
 
 # build output
 dist/
+dist-e2e/
 dev-dist/
 
 # env files (only .env.example is committed)

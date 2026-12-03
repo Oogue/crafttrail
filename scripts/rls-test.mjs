@@ -42,6 +42,7 @@ const ID = {
   maraHabiChat: "f3000000-0000-4000-8000-000000000001",
   mara: "a1000000-0000-4000-8000-000000000001",
   reward500: "e1000000-0000-4000-8000-000000000001",
+  weavingSeat: "e1000000-0000-4000-8000-000000000004", // Mara redeemed it (seed)
 }
 
 const client = () =>
@@ -269,9 +270,9 @@ await check("redeem with too few points is rejected and changes nothing", async 
   const { data, error } = await qa.rpc("redeem_reward", { p_reward_id: ID.reward500 })
   assert(!error, error?.message)
   if (before < 500) {
-    assert(data.status === "insufficient_points", `got ${JSON.stringify(data)}`)
+    assert(data.status === "insufficient_points" && data.points_needed === 500 - before, `got ${JSON.stringify(data)}`)
     assert((await balance(qa)) === before, "balance changed!")
-    return `status=insufficient_points, balance stays ${before}`
+    return `status=insufficient_points, points_needed=${data.points_needed}, balance stays ${before}`
   }
   return `run buyer has ${before} pts; skipped (would succeed)`
 })
@@ -474,6 +475,85 @@ await check("a seller cannot stamp their own store", async () => {
 })
 
 // ===========================================================================
+// ===========================================================================
+group("Reviews: visitors only, one each, own edits only")
+// By now the run buyer (qa) holds exactly one stamp: Habi at Kultura.
+const LIKHA = ID.likha
+await check("cannot review a store without a stamp there", async () => {
+  const r = await qa.from("reviews").insert({ store_id: LIKHA, rating: 5, body: "Never visited but sure." })
+  return mustError(r)
+})
+await check("cannot review a product of a store without a stamp there", async () =>
+  mustError(await qa.from("reviews").insert({ store_id: LIKHA, product_id: ID.burnay, rating: 5, body: "Never visited but sure." })))
+let qaStoreReview
+await check("a visitor can review the store (control) and it is marked Verified visit", async () => {
+  const { data, error } = await qa.from("reviews").insert({ store_id: ID.habi, rating: 4, body: "Lovely loom demo, worth the visit." }).select("id, verified_visit").single()
+  assert(!error, error?.message)
+  assert(data.verified_visit === true, "not marked verified_visit")
+  qaStoreReview = data.id
+  return "inserted, verified_visit=true"
+})
+await check("only one review per user per store", async () => {
+  const r = await qa.from("reviews").insert({ store_id: ID.habi, rating: 5, body: "Second review attempt." })
+  const how = mustError(r)
+  assert(r.error.code === "23505", `got ${r.error.code}`)
+  return how
+})
+await check("only one review per user per product", async () => {
+  const first = await qa.from("reviews").insert({ store_id: ID.habi, product_id: ID.inabel, rating: 5, body: "Beautiful runner, very fine weave." })
+  assert(!first.error, `first product review failed: ${first.error?.message}`)
+  const second = await qa.from("reviews").insert({ store_id: ID.habi, product_id: ID.inabel, rating: 3, body: "Second product review attempt." })
+  const how = mustError(second)
+  assert(second.error.code === "23505", `got ${second.error.code}`)
+  return how
+})
+await check("a user can edit their own review (control)", async () => {
+  const { data, error } = await qa.from("reviews").update({ rating: 5 }).eq("id", qaStoreReview).select("rating")
+  assert(!error && data.length === 1 && data[0].rating === 5, error?.message ?? JSON.stringify(data))
+  return "rating 4 → 5"
+})
+await check("cannot edit or delete someone else's review", async () => {
+  const theirs = rows(await qa.from("reviews").select("id, body").eq("user_id", uid(mara)).limit(1).single())
+  const u = refused(await qa.from("reviews").update({ body: "Edited by someone else!" }).eq("id", theirs.id).select())
+  refused(await qa.from("reviews").delete().eq("id", theirs.id).select())
+  const after = rows(await anon.from("reviews").select("body").eq("id", theirs.id).single())
+  assert(after.body === theirs.body, "review text changed!")
+  return u
+})
+await check("cannot set the Verified visit mark yourself", async () =>
+  mustError(await qa.from("reviews").update({ verified_visit: false }).eq("id", qaStoreReview)))
+await check("a review photo must be in the reviewer's own folder", async () => {
+  const foreign = `${URL}/storage/v1/object/public/review-photos/${uid(mara)}/x.png`
+  return mustError(await qa.from("reviews").update({ photo_url: foreign }).eq("id", qaStoreReview))
+})
+
+// ===========================================================================
+group("Review photos: own folder only")
+const tinyPng = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
+await check("cannot upload into another user's review-photo folder", async () =>
+  mustError(await qa.storage.from("review-photos").upload(`${uid(mara)}/rls-${Date.now()}.png`, tinyPng, { contentType: "image/png" })))
+await check("cannot upload a non-image as a review photo", async () =>
+  mustError(await qa.storage.from("review-photos").upload(`${uid(qa)}/rls-${Date.now()}.txt`, new TextEncoder().encode("hi"), { contentType: "text/plain" })))
+await check("can upload to (and delete from) your own folder (control)", async () => {
+  const path = `${uid(qa)}/rls-${Date.now()}.png`
+  const up = await qa.storage.from("review-photos").upload(path, tinyPng, { contentType: "image/png" })
+  assert(!up.error, up.error?.message)
+  const del = await qa.storage.from("review-photos").remove([path])
+  assert(!del.error && del.data.length === 1, "cleanup failed")
+  return "uploaded + removed"
+})
+
+// ===========================================================================
+group("Rewards: single use")
+await check("a single-use reward cannot be redeemed twice", async () => {
+  const before = await balance(mara)
+  const { data, error } = await mara.rpc("redeem_reward", { p_reward_id: ID.weavingSeat })
+  assert(!error, error?.message)
+  assert(data.status === "already_redeemed", `got ${JSON.stringify(data)}`)
+  assert((await balance(mara)) === before, "balance changed!")
+  return `status=already_redeemed, balance stays ${before}`
+})
+
 let current = ""
 for (const r of results) {
   if (r.section !== current) {
