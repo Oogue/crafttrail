@@ -25,8 +25,10 @@ execFileSync("npx", ["vite", "build", "--outDir", "dist-e2e"], {
   env: { ...process.env, VITE_E2E: "1" },
 })
 const port = new URL(BASE).port || "4173"
+// Own process group, so the server (not only npx) stops at the end.
 const server = spawn("npx", ["vite", "preview", "--outDir", "dist-e2e", "--port", port, "--strictPort"], {
   stdio: "ignore",
+  detached: true,
 })
 for (let i = 0; i < 60; i++) {
   try {
@@ -50,6 +52,8 @@ try {
   }
 } finally {
   await browser.close()
-  server.kill()
+  try {
+    process.kill(-server.pid)
+  } catch {}
 }
 process.exit(failed ? 1 : 0)
