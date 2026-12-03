@@ -1,4 +1,4 @@
-import { type StoreData, type ProductData, type EventData } from "@/types"
+import { type ProductData, type EventData } from "@/types"
 
 export const images = {
   baskets:
@@ -13,36 +13,6 @@ export const images = {
   textiles:
     "https://images.unsplash.com/photo-1658046351245-ff632705b7cf?auto=format&fit=crop&w=900&q=82",
 }
-
-export const stores: StoreData[] = [
-  {
-    name: "Habi at Kultura",
-    place: "Makati, Metro Manila",
-    category: "Handwoven textiles",
-    distance: "1.2 km",
-    rating: "4.9",
-    image: images.textiles,
-    accent: "clay",
-  },
-  {
-    name: "Likha Clay Studio",
-    place: "Poblacion, Makati",
-    category: "Handmade pottery",
-    distance: "2.4 km",
-    rating: "4.8",
-    image: images.pottery,
-    accent: "gold",
-  },
-  {
-    name: "Tahanan Crafts",
-    place: "Kapitolyo, Pasig",
-    category: "Baskets & homeware",
-    distance: "4.7 km",
-    rating: "4.7",
-    image: images.baskets,
-    accent: "green",
-  },
-]
 
 export const products: ProductData[] = [
   {

@@ -15,7 +15,6 @@ import {
 import { useStoreSummary } from "@/hooks/useStores"
 import { peso } from "@/lib/format"
 import { paths } from "@/lib/paths"
-import { useAppState } from "@/state/appState"
 
 const BANNER_IMAGE =
   "https://images.unsplash.com/photo-1684853918829-b36d6b1e32e7?auto=format&fit=crop&w=900&q=82"
@@ -29,7 +28,6 @@ const CHIPS = [
 
 export function ProductsScreen() {
   const navigate = useNavigate()
-  const { toast } = useAppState()
   const [params, setParams] = useSearchParams()
   const category = params.get("category")
   const maxPrice = params.get("maxPrice")
@@ -90,7 +88,7 @@ export function ProductsScreen() {
             <p>Textiles, clay, and stories from Luzon</p>
             <Button
               variant="light"
-              onClick={() => toast("Featured trail saved")}
+              onClick={() => navigate(`${paths.search}?category=Textiles`)}
             >
               Explore trail
             </Button>
