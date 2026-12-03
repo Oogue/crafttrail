@@ -23,9 +23,55 @@ const projectRef = () => {
   return ref
 }
 
+/**
+ * Private verification photos have no delete policy (a seller can't pull a
+ * photo under review), so a test's own Storage API remove() can't delete
+ * them. Remove this run's files with the Supabase CLI instead, before the
+ * accounts (and with them the store folders' owners) are deleted. Only files
+ * in folders of stores owned by qa.run-<id>-* accounts are touched.
+ */
+function removeRunVerificationPhotos(id) {
+  const sql = `select o.name from storage.objects o
+    join public.stores s on s.id::text = (storage.foldername(o.name))[1]
+    join auth.users u on u.id = s.owner_id
+    where o.bucket_id = 'verification-photos'
+      and u.email like 'qa.run-${id}-%@example.com'`
+  let names = []
+  for (let attempt = 1; attempt <= 3 && !names.length; attempt++) {
+    try {
+      const out = execFileSync("supabase", ["db", "query", `--remote=${projectRef()}`, "--read-only", sql], {
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 90_000,
+      }).toString()
+      const json = JSON.parse(out.slice(out.indexOf("{")))
+      names = (json.rows ?? []).map((r) => r.name)
+      break
+    } catch {
+      if (attempt === 3) return false
+    }
+  }
+  for (const name of names) {
+    if (!/^[0-9a-f-]{36}\/[\w.-]+$/.test(name)) continue
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        execFileSync(
+          "supabase",
+          ["storage", "rm", `ss:///verification-photos/${name}`, `--remote=${projectRef()}`, "--experimental", "--yes"],
+          { stdio: ["ignore", "pipe", "pipe"], timeout: 90_000 },
+        )
+        break
+      } catch {
+        if (attempt === 3) return false
+      }
+    }
+  }
+  return true
+}
+
 /** Delete everything this run created. Safe to call more than once. */
 export function cleanupRun(id = runId) {
   if (!/^\d+$/.test(id)) throw new Error(`bad run id: ${id}`)
+  if (!removeRunVerificationPhotos(id)) console.error(`cleanup: could not remove run ${id} verification photos`)
   const template = fs.readFileSync(new URL("../test-cleanup.sql", import.meta.url), "utf8")
   const sql = template.replaceAll("{{RUN_ID}}", id)
   // Pass the SQL as a file: as an argument its leading "--" comments would be

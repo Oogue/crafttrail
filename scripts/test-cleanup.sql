@@ -6,7 +6,8 @@
 -- events, rewards, QR tokens), reviews, favorites, stamps, ledger rows,
 -- redemptions, conversations/messages, plans, RSVPs and reservations.
 -- Storage files are NOT covered by SQL; tests delete their uploads through
--- the Storage API before this runs.
+-- the Storage API, and testRun.mjs removes the run's private verification
+-- photos with `supabase storage rm` before this runs.
 --
 -- {{RUN_ID}} is digits only (validated before substitution).
 
