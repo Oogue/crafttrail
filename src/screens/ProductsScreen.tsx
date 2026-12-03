@@ -110,12 +110,21 @@ export function ProductsScreen() {
         <SectionTitle
           title="Thoughtfully made"
           action={
-            <button
-              className="text-action"
-              onClick={() => navigate(paths.search)}
-            >
-              Filter
-            </button>
+            storeId ? (
+              <button
+                className="text-action"
+                onClick={() => navigate(paths.reviewsFor({ storeId }))}
+              >
+                Reviews
+              </button>
+            ) : (
+              <button
+                className="text-action"
+                onClick={() => navigate(paths.search)}
+              >
+                Filter
+              </button>
+            )
           }
         />
         {products.isPending ? (
