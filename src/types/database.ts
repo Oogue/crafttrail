@@ -115,6 +115,7 @@ export type Database = {
       }
       events: {
         Row: {
+          cancelled_at: string | null
           capacity: number
           created_at: string
           id: string
@@ -129,6 +130,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cancelled_at?: string | null
           capacity: number
           created_at?: string
           id?: string
@@ -142,6 +144,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          cancelled_at?: string | null
           capacity?: number
           created_at?: string
           id?: string
@@ -385,6 +388,7 @@ export type Database = {
       }
       products: {
         Row: {
+          archived_at: string | null
           category: string
           created_at: string
           id: string
@@ -404,6 +408,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           category: string
           created_at?: string
           id?: string
@@ -422,6 +427,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
           category?: string
           created_at?: string
           id?: string
@@ -749,6 +755,61 @@ export type Database = {
           },
         ]
       }
+      store_verifications: {
+        Row: {
+          created_at: string
+          id: string
+          made_in: string
+          maker_name: string
+          review_note: string | null
+          reviewed_at: string | null
+          status: string
+          store_id: string
+          submitted_by: string
+          workshop_photo_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          made_in: string
+          maker_name: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          status?: string
+          store_id: string
+          submitted_by: string
+          workshop_photo_path: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          made_in?: string
+          maker_name?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          status?: string
+          store_id?: string
+          submitted_by?: string
+          workshop_photo_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_verifications_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "store_verifications_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stores: {
         Row: {
           category: string
@@ -757,6 +818,8 @@ export type Database = {
           description: string
           id: string
           image_url: string | null
+          lat: number | null
+          lng: number | null
           location: unknown
           maker_story: string | null
           maker_story_title: string | null
@@ -782,6 +845,8 @@ export type Database = {
           description?: string
           id?: string
           image_url?: string | null
+          lat?: never
+          lng?: never
           location: unknown
           maker_story?: string | null
           maker_story_title?: string | null
@@ -806,6 +871,8 @@ export type Database = {
           description?: string
           id?: string
           image_url?: string | null
+          lat?: never
+          lng?: never
           location?: unknown
           maker_story?: string | null
           maker_story_title?: string | null
@@ -912,6 +979,10 @@ export type Database = {
           tags: string[]
           verification_status: Database["public"]["Enums"]["verification_status"]
         }[]
+      }
+      seller_dashboard_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       start_conversation: { Args: { p_store_id: string }; Returns: string }
       submit_store_verification: {
