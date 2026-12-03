@@ -47,6 +47,7 @@ export const paths = {
       `/seller/messages/${conversationId}`,
     profile: "/seller/profile",
     qr: "/seller/qr",
+    store: "/seller/store",
     settings: "/seller/settings",
     onboarding: "/seller/onboarding",
   },

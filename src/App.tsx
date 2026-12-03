@@ -31,6 +31,7 @@ import { SellerEventsScreen } from "@/screens/seller/SellerEventsScreen"
 import { SellerProductsScreen } from "@/screens/seller/SellerProductsScreen"
 import { SellerProfileScreen } from "@/screens/seller/SellerProfileScreen"
 import { SellerQrScreen } from "@/screens/seller/SellerQrScreen"
+import { SellerStoreScreen } from "@/screens/seller/SellerStoreScreen"
 
 export default function App() {
   return (
@@ -88,6 +89,7 @@ export default function App() {
                       />
                       <Route path="profile" element={<SellerProfileScreen />} />
                       <Route path="qr" element={<SellerQrScreen />} />
+                      <Route path="store" element={<SellerStoreScreen />} />
                       <Route
                         path="settings"
                         element={<SettingsScreen seller />}

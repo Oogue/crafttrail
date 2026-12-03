@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router"
-import { ChevronRight, Compass, QrCode, Settings2 } from "lucide-react"
+import { ChevronRight, Compass, QrCode, Settings2, Store } from "lucide-react"
 import { IconButton } from "@/components/IconButton"
 import { useMyStore, verificationLabel } from "@/hooks/useMyStore"
 import { firstName, initials, useProfile } from "@/hooks/useProfile"
@@ -30,6 +30,19 @@ export function SellerProfileScreen() {
         />
       </div>
       <main className="content more-content">
+        <button
+          className="seller-profile-link"
+          onClick={() => navigate(paths.seller.store)}
+        >
+          <div className="feature-icon">
+            <Store size={21} />
+          </div>
+          <div>
+            <strong>Store details</strong>
+            <span>Name, description, category, cover photo and map pin</span>
+          </div>
+          <ChevronRight size={18} />
+        </button>
         <button
           className="seller-profile-link"
           onClick={() => navigate(paths.seller.qr)}

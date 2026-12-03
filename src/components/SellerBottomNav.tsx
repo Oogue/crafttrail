@@ -46,6 +46,7 @@ const items: {
     isActive: (p) =>
       p === paths.seller.profile ||
       p === paths.seller.qr ||
+      p === paths.seller.store ||
       p === paths.seller.settings,
   },
 ]
