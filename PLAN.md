@@ -11,7 +11,7 @@ persistence. The current design stays as it is. See `CLAUDE.md` for guardrails.
 | 1 | Split App.tsx into screens/components/types/data, add react-router | done |
 | 2 | Supabase schema + RLS, storage bucket, `claim-stamp` function, seed | done |
 | 3 | Auth (email/password), role choice, seller onboarding, settings | done |
-| 4 | Replace mock data screen by screen: 4A discovery done; 4B reviews/passport/rewards done; 4C social/planning done (awaiting review); 4D seller | in progress |
+| 4 | Replace mock data screen by screen: 4A discovery done; 4B reviews/passport/rewards done; 4C social/planning done; 4D seller done (awaiting review) | in progress |
 | 5 | RLS test checklist, lint/advisors, PWA, README, deploy | |
 
 ## Decisions (agreed 2026-12-01)
@@ -290,6 +290,35 @@ real photos once stores upload their own (Storage bucket `store-media`).
   the user can now afford. No push notifications.
 - Share: Web Share API, else copy link. Explore banner opens Search with
   Textiles selected.
+
+**Batch 4D decisions**
+- Products: create/edit/"remove"; remove = archive (never a hard delete; the
+  client has no delete grant). Validation: name, price > 0, whole-number
+  stock >= 0, materials, story, and a photo for new products. Photos are
+  resized in the browser to at most 1600 px (JPEG), must then be <= 5 MB,
+  and go to `store-media/<store_id>/products/`.
+- Events: create/edit/cancel (cancel keeps the row; people who RSVP'd see
+  "Cancelled"). Times are entered in Manila time and stored in UTC.
+  Capacity can't drop below current RSVPs (database check).
+- Store QR encodes `<VITE_SITE_URL>/passport?code=<8-character code>`; the
+  code is shown under it; Download PNG includes the store name and code.
+  No token/code rotation yet (next iteration: a "Make a new code" action
+  that invalidates printed QRs).
+- Verification: answers go to `store_verifications`, photo to the private
+  `verification-photos` bucket; the store becomes pending. An operator
+  approves/rejects with `scripts/approve-store.sql`. A rejection note is
+  shown to the seller, who can submit again.
+- Store details (name, description, category, cover, map pin) on the seller
+  Profile tab; onboarding uses the same map pin picker instead of a city
+  list. The city label is the nearest listed city to the pin (no paid
+  geocoding).
+- Stores without a cover photo show a neutral placeholder image.
+- Dashboard numbers come from `seller_dashboard_stats()` (own store only)
+  and update live on new stamps, messages and product changes.
+- Search starts with no price filter ("Any price"); moving the slider
+  applies "Up to ₱X". Otherwise stores with no products yet never appear.
+- The old `stores.verification_maker_name/made_in/photo_url` columns are no
+  longer used (kept; dropping them needs approval).
 
 **Under review by the team**
 - Reserve: saves a reservation (quantity cannot exceed current stock) and

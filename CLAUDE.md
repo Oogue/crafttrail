@@ -35,6 +35,10 @@ npm run e2e -- discovery   # one suite (auth, discovery, ...)
 npm run gen:types  # regenerate src/types/database.ts from the live schema
 ```
 
+`VITE_SITE_URL` (in `.env.local`, and on the host) is the public app address
+that store QR codes link to (`<VITE_SITE_URL>/passport?code=<store code>`).
+Set it to the deploy URL in production.
+
 `test:rls` and `e2e` read `.env.local` and `.env.test.local` (both
 gitignored). Tests create their own `qa.run-<id>-*@example.com` accounts and
 delete them on exit through `scripts/test-cleanup.sql` (Supabase CLI, standing
@@ -122,8 +126,15 @@ scripts/
 - `private.approve_store_verification` is dead code. Dropping it was declined
   by the confirmation prompt twice (Phase 2 and 3); leave it until a human
   approves the drop.
-- Approve a store's verification (operator, dashboard SQL editor):
-  `update public.stores set verification_status = 'verified' where id = '…' and verification_status = 'pending';`
+- Approve or reject a store's verification: open `scripts/approve-store.sql`,
+  set the store name, `approve`/`reject` and an optional note, and run it in
+  the Supabase dashboard SQL editor. It refuses stores that are not pending,
+  do not exist, or share a name. Sellers' answers are in
+  `store_verifications`; workshop photos are in the private
+  `verification-photos` bucket (view them in the dashboard Storage page).
+- Products are never deleted from the app: "Remove" sets `archived_at`
+  (hidden from buyers; reviews, favorites and reservations kept). Events are
+  cancelled with `cancelled_at`, never deleted.
 - After every schema change: run the security + performance advisors and
   `npm run test:rls`.
 

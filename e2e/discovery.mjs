@@ -214,6 +214,7 @@ export async function run(browser) {
   r.check((await sp.text(".filter-card strong")) === "Up to ₱900", "price label reads \"Up to ₱X\"", await sp.text(".filter-card strong"))
   await sp.shot(dir, "11-search-price-900")
   await setRange(sp.page, "Maximum price", 5000)
+  r.check((await sp.text(".filter-card strong")) === "Any price", "slider at the end means \"Any price\" (no price filter)", await sp.text(".filter-card strong"))
 
   await sp.page.click(".toggle-row input")
   r.check(await settle(["Habi at Kultura", "Likha Clay Studio", "Tahanan Crafts", "Amihan Studio"]), "\"Verified makers only\" off includes the pending store", (await names()).join(", "))

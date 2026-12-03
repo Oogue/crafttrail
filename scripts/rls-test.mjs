@@ -679,6 +679,88 @@ await check("₱100 off any craft is repeatable, the workshop seat and gift wrap
   return JSON.stringify(flag)
 })
 
+// ===========================================================================
+group("Seller isolation (Batch 4D)")
+await check("a seller cannot overwrite another store's image", async () => {
+  const path = `${ID.habi}/rls-overwrite-${Date.now()}.png`
+  const up = await charo.storage.from("store-media").upload(path, png, { contentType: "image/png" })
+  assert(!up.error, `owner upload failed: ${up.error?.message}`)
+  try {
+    const upsert = await bea.storage.from("store-media").upload(path, png, { contentType: "image/png", upsert: true })
+    const replace = await bea.storage.from("store-media").update(path, png, { contentType: "image/png" })
+    mustError(upsert, "upsert into another store's folder went through")
+    return mustError(replace, "update of another store's file went through")
+  } finally {
+    await charo.storage.from("store-media").remove([path])
+  }
+})
+await check("a seller cannot archive another seller's product", async () => {
+  const how = refused(await bea.from("products").update({ archived_at: new Date().toISOString() }).eq("id", ID.inabel).select())
+  const still = rows(await anon.from("products").select("id").eq("id", ID.inabel))
+  assert(still.length === 1, "product disappeared!")
+  return how
+})
+let runProduct
+await check("products cannot be hard-deleted, only archived", async () => {
+  const store = rows(await runSeller.from("stores").select("id").eq("owner_id", uid(runSeller)).single())
+  const made = await runSeller.from("products").insert({ store_id: store.id, name: "Run piece", price: 500, stock: 2, category: "Textiles", material: "Cotton", story: "Test piece." }).select("id").single()
+  assert(!made.error, made.error?.message)
+  runProduct = made.data.id
+  const how = mustError(await runSeller.from("products").delete().eq("id", runProduct))
+  const archived = await runSeller.from("products").update({ archived_at: new Date().toISOString() }).eq("id", runProduct).select("id")
+  assert(!archived.error && archived.data.length === 1, `archiving failed: ${archived.error?.message}`)
+  return `delete ${how}; archive works`
+})
+await check("archived products are hidden from buyers but kept for the owner", async () => {
+  const buyerSees = rows(await qa.from("products").select("id").eq("id", runProduct))
+  const ownerSees = rows(await runSeller.from("products").select("id").eq("id", runProduct))
+  assert(buyerSees.length === 0 && ownerSees.length === 1, `${buyerSees.length}/${ownerSees.length}`)
+  mustError(await qa.from("reservations").insert({ product_id: runProduct, quantity: 1 }), "reserved an archived product")
+  return "buyer 0 rows, owner 1 row, cannot be reserved"
+})
+await check("a seller cannot read another store's verification submission or photo", async () => {
+  const store = rows(await runSeller.from("stores").select("id").eq("owner_id", uid(runSeller)).single())
+  const photoPath = `${store.id}/rls-${Date.now()}.png`
+  const up = await runSeller.storage.from("verification-photos").upload(photoPath, png, { contentType: "image/png" })
+  assert(!up.error, up.error?.message)
+  const sub = await runSeller.rpc("submit_store_verification", { p_maker_name: "Run Maker", p_made_in: "Makati", p_photo_url: photoPath })
+  assert(!sub.error && sub.data === "pending", sub.error?.message ?? String(sub.data))
+  const own = rows(await runSeller.from("store_verifications").select("id").eq("store_id", store.id))
+  const other = rows(await bea.from("store_verifications").select("id").eq("store_id", store.id))
+  const photo = await bea.storage.from("verification-photos").download(photoPath)
+  const intrude = await bea.storage.from("verification-photos").upload(`${store.id}/intruder.png`, png, { contentType: "image/png" })
+  await runSeller.storage.from("verification-photos").remove([photoPath])
+  assert(own.length === 1 && other.length === 0, `${own.length}/${other.length}`)
+  assert(photo.error, "another seller downloaded the workshop photo")
+  mustError(intrude, "another seller uploaded into the verification folder")
+  return "owner 1, other seller 0; photo private; folder closed"
+})
+await check("dashboard numbers are only ever your own store's", async () => {
+  const likha = rows(await bea.rpc("seller_dashboard_stats"))
+  const forHabi = await bea.rpc("seller_dashboard_stats", { p_store_id: ID.habi })
+  const buyerView = rows(await qa.rpc("seller_dashboard_stats"))
+  const habiStamps = rows(await charo.from("stamps").select("id").eq("store_id", ID.habi).gte("created_at", new Date(Date.now() - 7 * 864e5).toISOString())).length
+  assert(forHabi.error, "accepted a store id parameter")
+  assert(buyerView === null, "a buyer got dashboard data")
+  assert(typeof likha.scans === "number", "no numbers for own store")
+  return `own store only (Likha scans ${likha.scans}; Habi ${habiStamps} not reachable); buyers get nothing`
+})
+await check("event capacity cannot drop below current RSVPs", async () => {
+  const store = rows(await runSeller.from("stores").select("id").eq("owner_id", uid(runSeller)).single())
+  const ev = await runSeller.from("events").insert({ store_id: store.id, title: "Capacity test", type: "Craft fair", starts_at: new Date(Date.now() + 4 * 864e5).toISOString(), location: "Test", capacity: 3 }).select("id").single()
+  assert(!ev.error, ev.error?.message)
+  const [x, y] = await Promise.all([signUpRun("cap-a"), signUpRun("cap-b")])
+  for (const c of [x, y]) assert(rows(await c.rpc("rsvp_event", { p_event_id: ev.data.id })).status === "going", "rsvp failed")
+  const r = await runSeller.from("events").update({ capacity: 1 }).eq("id", ev.data.id)
+  const how = mustError(r)
+  assert(r.error.code === "23514", `got ${r.error.code}`)
+  const cancel = await runSeller.from("events").update({ cancelled_at: new Date().toISOString() }).eq("id", ev.data.id)
+  assert(!cancel.error, cancel.error?.message)
+  const late = rows(await qa.rpc("rsvp_event", { p_event_id: ev.data.id }))
+  assert(late.status === "event_cancelled", `got ${late.status}`)
+  return `${how}; after cancelling, RSVP says event_cancelled`
+})
+
 let current = ""
 for (const r of results) {
   if (r.section !== current) {

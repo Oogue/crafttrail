@@ -5,7 +5,7 @@ import { spawn, execFileSync } from "node:child_process"
 import { BASE, launch, sleep } from "./lib.mjs"
 import { cleanupRun, runId } from "../scripts/lib/testRun.mjs"
 
-const all = ["auth", "discovery", "loyalty", "social"]
+const all = ["auth", "discovery", "loyalty", "social", "seller"]
 const suites = process.argv.slice(2).length ? process.argv.slice(2) : all
 
 // Final safety net (e.g. a suite crashed before its own cleanup).
