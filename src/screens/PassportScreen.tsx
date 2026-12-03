@@ -23,6 +23,7 @@ import {
 } from "@/hooks/usePassport"
 import { loadErrorDetail } from "@/lib/errors"
 import { paths } from "@/lib/paths"
+import { imageOr } from "@/lib/images"
 
 const claimMessage = (result: ClaimResult) => {
   switch (result.status) {
@@ -227,7 +228,7 @@ export function PassportScreen() {
 
         {stamped && (
           <article className="maker-story">
-            <img src={stamped.image_url ?? ""} alt="" />
+            <img src={imageOr(stamped.image_url)} alt="" />
             <div>
               <span>Meet the maker</span>
               <h3>{stamped.maker_story_title || stamped.store_name}</h3>

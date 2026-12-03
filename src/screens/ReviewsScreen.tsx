@@ -19,6 +19,7 @@ import {
 import { loadErrorDetail } from "@/lib/errors"
 import { paths } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
+import { imageOr } from "@/lib/images"
 
 const MIN_LENGTH = 10
 const MAX_LENGTH = 300
@@ -129,7 +130,7 @@ function ReviewsFor({
   return (
     <>
       <article className="review-store">
-        <img src={target.image} alt="" />
+        <img src={imageOr(target.image)} alt="" />
         <div>
           <span>Reviewing</span>
           <h3>{target.title}</h3>

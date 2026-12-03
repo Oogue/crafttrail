@@ -15,6 +15,7 @@ import {
 import { useStoreSummary } from "@/hooks/useStores"
 import { peso } from "@/lib/format"
 import { paths } from "@/lib/paths"
+import { imageOr } from "@/lib/images"
 
 const BANNER_IMAGE =
   "https://images.unsplash.com/photo-1684853918829-b36d6b1e32e7?auto=format&fit=crop&w=900&q=82"
@@ -164,7 +165,7 @@ export function ProductsScreen() {
               return (
                 <article className="product-card" key={product.id}>
                   <div className="product-image">
-                    <img src={product.image_url ?? ""} alt={product.name} />
+                    <img src={imageOr(product.image_url)} alt={product.name} />
                     <IconButton
                       label={
                         saved

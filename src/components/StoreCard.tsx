@@ -1,5 +1,6 @@
 import { Check, MapPin, Star } from "lucide-react"
 import { type StoreData } from "@/types"
+import { imageOr } from "@/lib/images"
 
 export function StoreCard({
   store,
@@ -15,7 +16,10 @@ export function StoreCard({
       className={`store-card ${compact ? "compact" : ""}`}
       onClick={onSelect}
     >
-      <img src={store.image} alt={`${store.category} at ${store.name}`} />
+      <img
+        src={imageOr(store.image)}
+        alt={`${store.category} at ${store.name}`}
+      />
       <div className="store-card-body">
         {store.verified !== false && (
           <div className="verified">

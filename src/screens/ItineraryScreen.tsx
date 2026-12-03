@@ -19,6 +19,7 @@ import { loadErrorDetail } from "@/lib/errors"
 import { clockAfter, distanceKm, googleMapsRoute, km, peso } from "@/lib/format"
 import { paths } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
+import { imageOr } from "@/lib/images"
 
 /** Minutes spent at each stop, and a rough city travel estimate. */
 const VISIT_MINUTES = 60
@@ -247,7 +248,7 @@ export function ItineraryScreen() {
             {timed.map((stop, index) => (
               <article key={stop.id}>
                 <div className="stop-number">{index + 1}</div>
-                <img src={stop.store!.image_url ?? ""} alt="" />
+                <img src={imageOr(stop.store!.image_url)} alt="" />
                 <div>
                   <span>{stop.at}</span>
                   <h3>{stop.store!.name}</h3>

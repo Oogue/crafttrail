@@ -33,6 +33,7 @@ import { peso, ratingText } from "@/lib/format"
 import { shareLink } from "@/lib/share"
 import { paths } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
+import { imageOr } from "@/lib/images"
 
 type Product = NonNullable<ReturnType<typeof useProduct>["data"]>
 
@@ -114,7 +115,7 @@ function ProductDetail({ product }: { product: Product }) {
     <div className="screen scroll-screen product-detail-screen">
       <div className="product-detail-hero">
         <img
-          src={product.image_url ?? ""}
+          src={imageOr(product.image_url)}
           alt={`${product.name}, handmade by ${store.name}`}
         />
         <div className="detail-hero-actions">
@@ -181,7 +182,7 @@ function ProductDetail({ product }: { product: Product }) {
           className="maker-detail"
           onClick={() => navigate(paths.exploreWith({ store: store.id }))}
         >
-          <img src={store.image_url ?? product.image_url ?? ""} alt="" />
+          <img src={imageOr(store.image_url ?? product.image_url)} alt="" />
           <span>
             <small>Handmade by</small>
             <strong>{store.name}</strong>
