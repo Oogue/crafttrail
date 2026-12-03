@@ -1,6 +1,7 @@
 // claim-stamp: award a passport stamp for scanning a store's QR code.
 //
-// Request:  POST { "token": "<64 hex chars from the store QR>" }
+// Request:  POST { "token": "<64 hex chars from the store QR, or the store's
+//                              8-character manual code, e.g. ABCD-EFGH>" }
 //           Authorization: Bearer <signed-in user's access token>
 // Response: 200 { status: "stamped", store_id, store_name, points_awarded, points_balance }
 //           401 { status: "unauthorized" }
@@ -67,15 +68,19 @@ Deno.serve(async (req) => {
   } catch {
     return json(400, { status: "bad_request" })
   }
-  // Tokens are 64 lowercase hex characters. Anything else is invalid
-  // without touching the database.
-  if (typeof token !== "string" || !/^[0-9a-f]{64}$/.test(token.trim())) {
+  // QR tokens are 64 lowercase hex characters; manual codes are 8 letters or
+  // digits (dashes and spaces allowed). Anything else is invalid without
+  // touching the database.
+  const value = typeof token === "string" ? token.trim() : ""
+  const isQrToken = /^[0-9a-f]{64}$/.test(value)
+  const isManualCode = /^[A-Za-z0-9]{8}$/.test(value.replace(/[\s-]/g, ""))
+  if (!isQrToken && !isManualCode) {
     return json(404, { status: "invalid_token" })
   }
 
   const { data, error } = await admin.rpc("claim_stamp_for_user", {
     p_user_id: userData.user.id,
-    p_token: token.trim(),
+    p_token: value,
   })
   if (error) {
     console.error("claim_stamp_for_user failed", error)

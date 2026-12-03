@@ -579,6 +579,7 @@ export type Database = {
           rating: number
           store_id: string
           user_id: string
+          verified_visit: boolean
         }
         ComputedFields: never
         Insert: {
@@ -590,6 +591,7 @@ export type Database = {
           rating: number
           store_id: string
           user_id?: string
+          verified_visit?: boolean
         }
         Update: {
           body?: string
@@ -600,6 +602,7 @@ export type Database = {
           rating?: number
           store_id?: string
           user_id?: string
+          verified_visit?: boolean
         }
         Relationships: [
           {
@@ -632,6 +635,7 @@ export type Database = {
           id: string
           is_active: boolean
           note: string
+          single_use: boolean
           store_id: string | null
           title: string
         }
@@ -642,6 +646,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           note?: string
+          single_use?: boolean
           store_id?: string | null
           title: string
         }
@@ -651,6 +656,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           note?: string
+          single_use?: boolean
           store_id?: string | null
           title?: string
         }
@@ -710,17 +716,20 @@ export type Database = {
       store_qr_tokens: {
         Row: {
           created_at: string
+          manual_code: string
           store_id: string
           token: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          manual_code?: string
           store_id: string
           token?: string
         }
         Update: {
           created_at?: string
+          manual_code?: string
           store_id?: string
           token?: string
         }
@@ -833,6 +842,17 @@ export type Database = {
           avatar_url: string
           display_name: string
           id: string
+        }[]
+      }
+      passport_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          level: string
+          new_stores_this_month: number
+          points_balance: number
+          stores_stamped: number
+          stores_total: number
+          visits: number
         }[]
       }
       redeem_reward: { Args: { p_reward_id: string }; Returns: Json }
