@@ -1,7 +1,8 @@
-import { useEffect } from "react"
+import { Suspense, useEffect } from "react"
 import { Outlet, useLocation } from "react-router"
 import { Check } from "lucide-react"
 import { BottomNav } from "@/components/BottomNav"
+import { LoadingScreen } from "@/components/LoadingScreen"
 import { SellerBottomNav } from "@/components/SellerBottomNav"
 import { isBarePath, isSellerPath } from "@/lib/paths"
 import { useAppState } from "@/state/appState"
@@ -31,7 +32,9 @@ export function AppShell() {
         <div className="desktop-pattern" />
       </div>
       <div className="phone-shell">
-        <Outlet />
+        <Suspense fallback={<LoadingScreen />}>
+          <Outlet />
+        </Suspense>
         {isBarePath(location.pathname) ? null : isSellerPath(
             location.pathname,
           ) ? (

@@ -7,31 +7,102 @@ import {
   RequireSeller,
   RequireStore,
 } from "@/components/RouteGuards"
+import { lazyScreen } from "@/lib/lazyScreen"
 import { queryClient } from "@/lib/queryClient"
 import { AppStateProvider } from "@/state/AppStateProvider"
-import { EventsScreen } from "@/screens/EventsScreen"
-import { LoginScreen } from "@/screens/LoginScreen"
-import { SettingsScreen } from "@/screens/SettingsScreen"
-import { SellerOnboardingScreen } from "@/screens/seller/SellerOnboardingScreen"
-import { ItineraryScreen } from "@/screens/ItineraryScreen"
-import { MapScreen } from "@/screens/MapScreen"
-import { MessagesScreen } from "@/screens/MessagesScreen"
-import { MoreScreen } from "@/screens/MoreScreen"
-import { NotificationsScreen } from "@/screens/NotificationsScreen"
-import { PassportScreen } from "@/screens/PassportScreen"
-import { ProductDetailScreen } from "@/screens/ProductDetailScreen"
-import { ProductsScreen } from "@/screens/ProductsScreen"
-import { ProfilerScreen } from "@/screens/ProfilerScreen"
-import { ReviewsScreen } from "@/screens/ReviewsScreen"
-import { RewardsScreen } from "@/screens/RewardsScreen"
-import { SearchScreen } from "@/screens/SearchScreen"
-import { SuggestionsScreen } from "@/screens/SuggestionsScreen"
-import { SellerDashboard } from "@/screens/seller/SellerDashboard"
-import { SellerEventsScreen } from "@/screens/seller/SellerEventsScreen"
-import { SellerProductsScreen } from "@/screens/seller/SellerProductsScreen"
-import { SellerProfileScreen } from "@/screens/seller/SellerProfileScreen"
-import { SellerQrScreen } from "@/screens/seller/SellerQrScreen"
-import { SellerStoreScreen } from "@/screens/seller/SellerStoreScreen"
+
+// Each screen is its own chunk, loaded on first visit (AppShell shows
+// the loading screen meanwhile). MapLibre and qrcode load with the screens
+// that use them.
+const EventsScreen = lazyScreen(
+  () => import("@/screens/EventsScreen"),
+  "EventsScreen",
+)
+const LoginScreen = lazyScreen(
+  () => import("@/screens/LoginScreen"),
+  "LoginScreen",
+)
+const SettingsScreen = lazyScreen(
+  () => import("@/screens/SettingsScreen"),
+  "SettingsScreen",
+)
+const SellerOnboardingScreen = lazyScreen(
+  () => import("@/screens/seller/SellerOnboardingScreen"),
+  "SellerOnboardingScreen",
+)
+const ItineraryScreen = lazyScreen(
+  () => import("@/screens/ItineraryScreen"),
+  "ItineraryScreen",
+)
+const MapScreen = lazyScreen(() => import("@/screens/MapScreen"), "MapScreen")
+const MessagesScreen = lazyScreen(
+  () => import("@/screens/MessagesScreen"),
+  "MessagesScreen",
+)
+const MoreScreen = lazyScreen(
+  () => import("@/screens/MoreScreen"),
+  "MoreScreen",
+)
+const NotificationsScreen = lazyScreen(
+  () => import("@/screens/NotificationsScreen"),
+  "NotificationsScreen",
+)
+const PassportScreen = lazyScreen(
+  () => import("@/screens/PassportScreen"),
+  "PassportScreen",
+)
+const ProductDetailScreen = lazyScreen(
+  () => import("@/screens/ProductDetailScreen"),
+  "ProductDetailScreen",
+)
+const ProductsScreen = lazyScreen(
+  () => import("@/screens/ProductsScreen"),
+  "ProductsScreen",
+)
+const ProfilerScreen = lazyScreen(
+  () => import("@/screens/ProfilerScreen"),
+  "ProfilerScreen",
+)
+const ReviewsScreen = lazyScreen(
+  () => import("@/screens/ReviewsScreen"),
+  "ReviewsScreen",
+)
+const RewardsScreen = lazyScreen(
+  () => import("@/screens/RewardsScreen"),
+  "RewardsScreen",
+)
+const SearchScreen = lazyScreen(
+  () => import("@/screens/SearchScreen"),
+  "SearchScreen",
+)
+const SuggestionsScreen = lazyScreen(
+  () => import("@/screens/SuggestionsScreen"),
+  "SuggestionsScreen",
+)
+const SellerDashboard = lazyScreen(
+  () => import("@/screens/seller/SellerDashboard"),
+  "SellerDashboard",
+)
+const SellerEventsScreen = lazyScreen(
+  () => import("@/screens/seller/SellerEventsScreen"),
+  "SellerEventsScreen",
+)
+const SellerProductsScreen = lazyScreen(
+  () => import("@/screens/seller/SellerProductsScreen"),
+  "SellerProductsScreen",
+)
+const SellerProfileScreen = lazyScreen(
+  () => import("@/screens/seller/SellerProfileScreen"),
+  "SellerProfileScreen",
+)
+const SellerQrScreen = lazyScreen(
+  () => import("@/screens/seller/SellerQrScreen"),
+  "SellerQrScreen",
+)
+const SellerStoreScreen = lazyScreen(
+  () => import("@/screens/seller/SellerStoreScreen"),
+  "SellerStoreScreen",
+)
 
 export default function App() {
   return (
