@@ -15,8 +15,8 @@ turned into a working app in phases (see `PLAN.md`).
 - Supabase project **craft-trail**, ref `irxhhuhuxqgnmqknsyuv` (ap-southeast-1):
   Postgres 17 + PostGIS, Auth, Storage, Realtime, Edge Functions.
   `@supabase/supabase-js` v2. Generated types in `src/types/database.ts`.
-- Planned (added in later phases): TanStack Query, MapLibre GL with
-  OpenStreetMap tiles, html5-qrcode, a QR generator, vite-plugin-pwa
+- TanStack Query, MapLibre GL (tiles from `VITE_MAP_STYLE_URL`, default
+  OpenStreetMap), html5-qrcode, qrcode, vite-plugin-pwa
 - Package manager: **npm** (`package-lock.json`). Do not add other lockfiles.
 
 ## Commands
@@ -33,7 +33,14 @@ npm run test:rls   # RLS / privilege proof against the live project
 npm run e2e        # browser checks (builds, serves, screenshots, cleans up)
 npm run e2e -- discovery   # one suite (auth, discovery, ...)
 npm run gen:types  # regenerate src/types/database.ts from the live schema
+npm run test:pwa   # service worker: offline shell, no Supabase caching, updates
+npm run icons      # re-render PWA icons from the CT brand mark
 ```
+
+Screens are lazy-loaded (`src/lib/lazyScreen.ts`); add new screens to
+`App.tsx` the same way. MapLibre and the QR scanner load only on the screens
+that use them. The service worker (`vite.config.ts`, `PwaUpdater`) precaches
+the app shell only and must never get runtime caching for Supabase.
 
 `VITE_SITE_URL` (in `.env.local`, and on the host) is the public app address
 that store QR codes link to (`<VITE_SITE_URL>/passport?code=<store code>`).
@@ -69,11 +76,10 @@ src/
                     SectionTitle, StoreCard, BottomNav, SellerBottomNav,
                     AppShell (phone frame layout, picks nav by route)
   types/            shared TypeScript types (incl. generated DB types)
-  data/             temporary mock data; shrinks to nothing during Phase 4
-  lib/              paths.ts (all routes), later supabase/query clients
+  data/             reference data (craft categories, places)
+  lib/              paths.ts (all routes), supabase/query clients, helpers
   hooks/            useGoBack, later data hooks (TanStack Query)
-  state/            temporary client state (AppStateProvider) that Phase 4
-                    replaces with real queries
+  state/            AppStateProvider (toast messages only)
 supabase/
   config.toml       CLI config (project_id, function settings)
   migrations/       SQL migrations, applied in order; the ONLY way schema
@@ -109,7 +115,8 @@ scripts/
   `apply_migration` also works but assigns its own version.)
 - Deploy the Edge Function with
   `supabase functions deploy claim-stamp --remote=irxhhuhuxqgnmqknsyuv --use-api`
-  (keeps `verify_jwt = true` from config.toml).
+  (keeps `verify_jwt = true` from config.toml). Its CORS allow-list is the
+  `ALLOWED_ORIGINS` function secret plus localhost.
 - Every table: `enable row level security` in the same migration that
   creates it. Supabase gives anon/authenticated ALL privileges on new public
   tables by default, so each new table must `revoke all ... from anon,
