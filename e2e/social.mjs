@@ -242,7 +242,9 @@ export async function run(browser) {
   await buyer.page.waitForSelector(".feature-banner .button", { timeout: 30_000 })
   await buyer.page.click(".feature-banner .button")
   await buyer.waitPath("/search")
-  r.check(buyer.search() === "?category=Textiles" && (await buyer.text(".chip.active")) === "Textiles", "\"Explore trail\" opens search with the category chosen", buyer.search())
+  await buyer.page.waitForSelector(".filter-card", { timeout: 30_000 })
+  const activeChip = await buyer.waitText(".chip.active", "Textiles")
+  r.check(buyer.search() === "?category=Textiles" && activeChip === "Textiles", "\"Explore trail\" opens search with the category chosen", `${buyer.search()} ${activeChip}`)
 
   // ------------------------------------------------------------ Notifications
   await buyer.goto("/notifications")
