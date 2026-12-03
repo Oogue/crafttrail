@@ -831,9 +831,6 @@ export type Database = {
           specialty: string
           tags: string[]
           updated_at: string
-          verification_made_in: string | null
-          verification_maker_name: string | null
-          verification_photo_url: string | null
           verification_status: Database["public"]["Enums"]["verification_status"]
           verification_submitted_at: string | null
         }
@@ -858,9 +855,6 @@ export type Database = {
           specialty?: string
           tags?: string[]
           updated_at?: string
-          verification_made_in?: string | null
-          verification_maker_name?: string | null
-          verification_photo_url?: string | null
           verification_status?: Database["public"]["Enums"]["verification_status"]
           verification_submitted_at?: string | null
         }
@@ -884,9 +878,6 @@ export type Database = {
           specialty?: string
           tags?: string[]
           updated_at?: string
-          verification_made_in?: string | null
-          verification_maker_name?: string | null
-          verification_photo_url?: string | null
           verification_status?: Database["public"]["Enums"]["verification_status"]
           verification_submitted_at?: string | null
         }

@@ -317,8 +317,8 @@ real photos once stores upload their own (Storage bucket `store-media`).
   and update live on new stamps, messages and product changes.
 - Search starts with no price filter ("Any price"); moving the slider
   applies "Up to ₱X". Otherwise stores with no products yet never appear.
-- The old `stores.verification_maker_name/made_in/photo_url` columns are no
-  longer used (kept; dropping them needs approval).
+- The old `stores.verification_maker_name/made_in/photo_url` columns were
+  dropped (approved) in 20261203020001; details live in store_verifications.
 
 **Under review by the team**
 - Reserve: saves a reservation (quantity cannot exceed current stock) and
