@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+dist-e2e/
+dist-pwa/
+dev-dist/
+
+# env files (only .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# Figma Make internals
+.figma/
+
+# OS / editor
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
