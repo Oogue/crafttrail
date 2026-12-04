@@ -5,8 +5,8 @@ import { SectionTitle } from "@/components/SectionTitle"
 import { useGoBack } from "@/hooks/useGoBack"
 import { paths } from "@/lib/paths"
 
-/** Filled in before public launch (see README, deploy checklist). */
-const CONTACT = "[privacy contact email]"
+/** Where privacy and deletion requests go. */
+const CONTACT = "allenchavez0000@gmail.com"
 const UPDATED = "3 December 2026"
 
 type SectionProps = {

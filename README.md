@@ -206,7 +206,6 @@ over in the background and the app reloads into it on the next screen change.
 - A real tile provider instead of OpenStreetMap's public tiles
 - Email confirmation plus a custom SMTP sender before public launch (sign-up
   currently skips confirmation; Supabase's built-in mailer is rate-limited)
-- Privacy Notice contact email (a placeholder until launch)
 - In-app account deletion (deletion requests go by email for now)
 - A Content-Security-Policy header
 - Leaked-password protection (needs Supabase Pro)
