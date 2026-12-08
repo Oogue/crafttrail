@@ -175,6 +175,17 @@ these accounts. Passwords are not in the repo; set them as described above.
 | Lorna Cruz | Seller | Tahanan Crafts (verified) |
 | Miguel Aquino | Seller | Amihan Studio (verification pending) |
 
+### Resetting the demo buyer
+
+Before recording a demo again, `scripts/reset-demo-mara.sql` returns Mara
+Santos to her seeded state:
+- removes her new stamps, points, redemptions, messages, favorites and RSVPs
+- marks the seeded store messages unread again
+- recalculates her points to 1,250
+
+Run it in the dashboard SQL editor, or with
+`supabase db query --remote=<ref> --yes -f scripts/reset-demo-mara.sql`.
+
 ## Deploying (Vercel)
 
 `vercel.json` sets the build, a rewrite so deep links work on refresh, cache
